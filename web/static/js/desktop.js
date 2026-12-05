@@ -25,7 +25,7 @@
       location.href = res.url || "/upload";
     } catch (e) {
       if (veil) veil.hidden = true;
-      alert("The picture couldn't be opened: " + e.message);
+      window.sbTell("The picture couldn't be opened: " + e.message);
     }
   }
 
@@ -61,7 +61,7 @@
     const file = Array.from(e.dataTransfer.files).find(isPicture);
     if (!file) {
       showVeil(false);
-      alert("Stickerbed takes PNG, JPEG, HEIC and SVG pictures.");
+      window.sbTell("Stickerbed takes PNG, JPEG, HEIC and SVG pictures.");
       return;
     }
     startSticker(file);

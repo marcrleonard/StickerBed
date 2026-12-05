@@ -942,3 +942,7 @@ body.desktop .browse .bar:not(:has(> :not(.bar-actions))) { display: none }
    picker beside it when there is a choice. */
 body.desktop .save-copy { display: flex; gap: 8px; margin-top: 10px }
 body.desktop .save-copy select { flex: none; padding: 0 10px; border: 1px solid var(--field-line); border-radius: 10px; background: var(--field); color: var(--ink); font: inherit }
+
+/* The page's own confirm() and alert() (sbAsk in app.js). */
+.ask-dialog { max-width: 420px }
+.ask-dialog p { margin: 0 0 18px; overflow-wrap: anywhere }

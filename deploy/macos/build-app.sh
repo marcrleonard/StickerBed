@@ -1,6 +1,6 @@
 #!/bin/sh
 # Builds Stickerbed.app, the desktop app, into dist/. Run it on a Mac from
-# the repository root: `make mac-app`. See README, "Desktop app".
+# the repository root: `make mac-app`. See README, "Running from source".
 #
 # Building it needs only Go and Xcode's command line tools
 # (xcode-select --install). Everything else is in the repository (libusb

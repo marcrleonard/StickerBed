@@ -33,44 +33,53 @@ This is the open-source core of Stickerbed, licensed under the GNU Affero Genera
 
 "Should work" models take the same commands as the tested Cameo 4 Pro: the app lets them cut and says they're untested. Any other machine is refused rather than sent commands it might misread. If you cut on one of the untested machines, an issue saying how it went is very welcome.
 
-## Desktop app
+## Getting it
 
-Stickerbed runs as an app on your own computer: one person, no sign-in, nothing in the cloud. It starts its own Postgres, keeps uploads and exports in a folder, and serves the site on `localhost` only. It comes two ways, sharing everything else:
+Stickerbed runs on your own computer: one person, no account, nothing in the cloud. There's no download yet, so you build it, which takes one command and a few minutes.
 
-- **The Mac app** (`stickerbed app`, built with `make mac-app`): a window of its own (Wails v3 on the system's web view, WKWebView), with a Dock icon and a full menu bar: Settings… (⌘,), New Sheet (⌘N), Add Sticker… (⌘U), Stickers, Sheets and Test Sheets (⌘1 to ⌘3), Find (⌘F), zoom, full screen, and Open in Browser, Show Data Folder and Show Print PDFs. ⌘Q or closing the window quits.
-- **In the browser** (`stickerbed desktop`, or `make desktop` from a checkout; macOS or Linux, not as root): opens the site in your default browser. Opening it again while it runs just opens the browser on it. Quit it with **Quit Stickerbed** at the bottom of the sidebar.
-
-### How it looks
-
-The desktop app has its own layout: a sidebar (search, Stickers, Sheets, Test sheets, Add sticker, New sheet, then Settings, the theme and Quit) which shrinks to icons in a narrow window. It uses the Mac's system fonts and loads nothing from the internet. With no stickers yet, Stickers is a welcome with the three steps. Drop a picture anywhere in the window, or paste one with ⌘V, and the Add a sticker form opens with it (through `POST /share`); the builder and the print page keep their own drags. ⌘F or / jumps to search.
-
-### What the window does differently
-
-The window is Safari's engine, which can't do three things the site relies on in Chrome. The app does them instead:
-
-| | In a browser | In the app's window |
-|---|---|---|
-| Cutting on a Silhouette | WebUSB, straight from the page | The page sends the same bytes to the app (`POST /desktop/cutter/open`, `write`, `read`, `close`), which passes them to the cutter over libusb (`cutterusb`). The app opens the first Silhouette it finds; there's no device picker. |
-| Printing | The browser's print dialog, with the page's paper size and no margins | The page is turned into a PDF at exactly the paper's size (`POST /desktop/print`, drawn at 600 DPI by `svgrender`) and opened in Preview; print it at 100% (Actual Size). The PDFs are kept in `prints/` (the newest 20). |
-| Downloads | The browser saves them | A download the window navigates to opens the Save dialog; the page stays put. |
-
-`silhouette.js` picks the route: WebUSB when the page has it, otherwise the app's. So `stickerbed desktop` in Chrome uses WebUSB, and in Safari or Firefox it uses the app's USB when that build has it.
-
-To try the cutting pages without a cutter, start the app with `STICKERBED_FAKE_CUTTER=1`: a pretend Cameo 4 Pro answers like a real one and cuts nothing.
-
-### Building and running
-
-You need Go 1.26 or newer and, on a Mac, Xcode's command line tools (`xcode-select --install`). Nothing else: no Homebrew, no pkg-config, no ImageMagick.
+**On a Mac with Apple silicon** (macOS 14 or newer), you need Go 1.26 or newer ([go.dev/dl](https://go.dev/dl/)) and Xcode's command line tools (`xcode-select --install`). Then:
 
 ```bash
 git clone https://github.com/marcrleonard/stickerbed
 cd stickerbed
-make desktop      # in the browser, from source
-make app          # in its own window, from source (a Mac)
-make mac-app      # dist/Stickerbed.app (an Apple silicon Mac)
+make mac-app
 ```
 
-What makes that work:
+That makes `dist/Stickerbed.app`. Drag it to Applications and open it. It has everything it needs inside, including its own database.
+
+**On Linux, or an Intel Mac,** run `make desktop` in the same folder instead. It opens Stickerbed in your web browser; use Chrome or Edge to cut on a Silhouette. Background removal is only in the Mac app.
+
+## Using it
+
+A sidebar on the left has (search, Stickers, Sheets, Test sheets, Add sticker, New sheet, then Settings, the theme and Quit), and shrinks to icons in a narrow window. Stickerbed loads nothing from the internet. Drop a picture anywhere in the window, or paste one with ⌘V, to make a sticker of it; ⌘F or / jumps to search.
+
+The Mac app's menu bar has Settings… (⌘,), New Sheet (⌘N), Add Sticker… (⌘U), Stickers, Sheets and Test Sheets (⌘1 to ⌘3), Find (⌘F), zoom, full screen, and Open in Browser, Show Data Folder and Show Print PDFs. ⌘Q or closing the window quits. In the browser, quit with **Quit Stickerbed** at the bottom of the sidebar.
+
+To cut, open a sheet, choose **Print and cut…**, then **Lay out and cut**. The page walks you through printing with registration marks, loading the mat and cutting. New paper? Cut a **test sheet** first (in the sidebar) to find the force and depth that cut cleanly, and save them as a material.
+
+### Your stickers and backups
+
+Everything is kept in one folder: `~/Library/Application Support/Stickerbed` on a Mac, `~/.local/share/Stickerbed` on Linux. To back up or move your stickers, quit the app and copy the whole folder. **Show Data Folder** in the Mac app's menu opens it.
+
+## For developers
+
+Everything below is about how Stickerbed is built.
+
+### Running from source
+
+The program is one Go binary, `cmd/stickerbed`, which runs the same site three ways:
+
+- **`make desktop`** runs `stickerbed desktop`: the site in your default browser (macOS or Linux, not as root). Plain Go, no C compiler. Opening it again while it runs just opens the browser on it. Cutting works through WebUSB in Chrome; background removal is left out.
+- **`make app`** runs `stickerbed app` in its own window, from source, with the window's USB link to the cutter (a Mac). The quick loop while working on the app. Background removal is left out.
+- **`make mac-app`** builds `dist/Stickerbed.app`, the app people use, with everything bundled.
+
+`stickerbed app`'s window is Wails v3 on the system's web view (WKWebView), with a Dock icon and a menu bar. Either way the app starts its own Postgres, keeps uploads and exports in its data folder, and serves the site on `localhost` only.
+
+To try the cutting pages without a cutter, start the app with `STICKERBED_FAKE_CUTTER=1`: a pretend Cameo 4 Pro answers like a real one and cuts nothing.
+
+### Building
+
+Building needs Go and, for the `usb` and `onnx` tags, a C compiler (on a Mac, Xcode's command line tools). No Homebrew, no pkg-config, no ImageMagick. What makes that work:
 
 - **Image work is Go**, in process: PNG and JPEG through the standard library, resizing through `golang.org/x/image`, WebP thumbnails through `gen2brain/webp` (libwebp translated to Go) and iPhone HEIC photos through `gen2brain/h265` (a pure-Go HEVC decoder). SVGs are drawn by resvg compiled to WebAssembly (`svgrender`).
 - **libusb is built from its source** (`cutterusb/internal/libusb`, libusb 1.0.29, LGPL-2.1) by cgo with the `usb` build tag, on macOS and Linux. It needs a C compiler and nothing installed.
@@ -91,6 +100,20 @@ The app is signed ad hoc, which runs on the Mac that built it. Giving it to othe
 
 Build tags: `wails` adds `stickerbed app` (without it the command says how to get it), `usb` adds the USB link to the cutter (without it the app's window can't cut; Chrome still can, through WebUSB), `onnx` adds background removal.
 
+### What the window does differently
+
+The window is Safari's engine, which can't do three things the site relies on in Chrome. The app does them instead:
+
+| | In a browser | In the app's window |
+|---|---|---|
+| Cutting on a Silhouette | WebUSB, straight from the page | The page sends the same bytes to the app (`POST /desktop/cutter/open`, `write`, `read`, `close`), which passes them to the cutter over libusb (`cutterusb`). The app opens the first Silhouette it finds; there's no device picker. |
+| Printing | The browser's print dialog, with the page's paper size and no margins | The page is turned into a PDF at exactly the paper's size (`POST /desktop/print`, drawn at 600 DPI by `svgrender`) and opened in Preview; print it at 100% (Actual Size). The PDFs are kept in `prints/` (the newest 20). |
+| Downloads | The browser saves them | A download the window navigates to opens the Save dialog; the page stays put. |
+
+The window also shows nothing for `confirm()` and `alert()`, so the pages never use them: questions (such as "Delete this sticker?") and messages appear in the page's own dialog (`sbAsk` and `sbTell` in `app.js`), in browsers too.
+
+`silhouette.js` picks the route: WebUSB when the page has it, otherwise the app's. So `stickerbed desktop` in Chrome uses WebUSB, and in Safari or Firefox it uses the app's USB when that build has it.
+
 ### Where things live
 
 | What | Where |
@@ -104,19 +127,11 @@ Build tags: `wails` adds `stickerbed app` (without it the command says how to ge
 
 The app listens on port 47827 when it's free (another one otherwise) and remembers it, so an open tab keeps working after a restart. `stickerbed desktop --no-browser` prints the address instead of opening it. It's one person's library: there is no home page (it opens on your stickers), no sign-in and nothing that only makes sense with many people; those are the website's, which builds on this code (see "Extending"). Because every browser that reaches the app is signed in, it refuses requests for any host name but `localhost`, `127.0.0.1` and `[::1]` on its port (a guard against DNS rebinding), and refuses cross-site posts, so another site can't drive the cutter either.
 
-To back up or move your stickers, quit the app and copy the whole data folder.
+### Developing
 
-## Developing
+You need Go 1.26 or newer (older `go` commands download it themselves). `make desktop` is the quickest loop: templates, CSS and scripts under `web/` show up on refresh; restart for Go changes.
 
-You need Go 1.26 or newer (older `go` commands download it themselves), and a C compiler for the `usb` and `onnx` build tags. Image work (PNG, JPEG, WebP, iPhone HEIC photos, SVG) is all Go, in process.
-
-```bash
-make desktop      # run the app in your browser, from source
-```
-
-The app starts its own Postgres (downloaded once) and keeps its data where "Where things live" says. Templates, CSS and scripts under `web/` show up on refresh; restart for Go changes.
-
-### Tests
+#### Tests
 
 ```bash
 go test ./...
@@ -130,7 +145,7 @@ TEST_DATABASE_URL="postgres://user:password@localhost:5432/stickerbed_test?sslmo
 
 Background removal tests need the `onnx` build tag and ONNX Runtime; the rest of the image tests need nothing installed and draw their own test pictures (`internal/testpics`). Stored files go in a folder under the system's temporary directory.
 
-### Database queries (sqlc)
+#### Database queries (sqlc)
 
 SQL lives in `database/queries/*.sql`, one file per area. [sqlc](https://sqlc.dev) reads those and the migrations and generates typed Go in `database/dbq`, which is committed. The domain stores (`users`, `designs`, `sheets`, `jobs`, `export`) wrap the generated code, so the rest of the app never sees it.
 
@@ -148,7 +163,7 @@ make sqlc-check
 
 Both run sqlc from its Docker image (pinned in the Makefile), so nothing needs installing. One query is hand-written on purpose: design browsing, whose filters and sort change per request. It's in the designs package with a comment saying why.
 
-### Migrations
+#### Migrations
 
 The schema lives in `database/migrations` and is embedded in the binary, as [goose](https://github.com/pressly/goose) SQL files with `-- +goose Up` and `-- +goose Down` sections.
 
@@ -162,7 +177,7 @@ DATABASE_URL=postgres://… go run ./cmd/stickerbed migrate status
 
 Anything built on the core shares this schema; its own tables go in its own migrations, with goose's version table under another name, so the two histories never collide.
 
-## Layout
+### Layout
 
 ```
 cmd/stickerbed/        the program: `app` (its window, build tag "wails"), `desktop` (in the browser), `tools-check`, `tools-env`, `svg-png`, `migrate`
@@ -189,11 +204,11 @@ storage/               stored files (a folder, or anything implementing storage.
 deploy/macos/          builds Stickerbed.app (`make mac-app`)
 ```
 
-## Extending
+### Extending
 
 The core is one person's library. `web.Extension` (in `web/extension.go`) lets other code add to it without the core knowing: routes (replacing one of the core's by registering the same pattern), templates laid over the core's (the core's pages leave named `{{block}}`s to fill), static files, template functions, middleware that can change who a request acts as (`auth.WithUserID`), page data, titles and search-engine metadata for any page (`Page`), the sheet builder's sticker tabs (`PickerTabs`), Content-Security-Policy sources and cross-site posts. `app.Run` takes extensions with `Options.Extensions`, given the running core's services (`app.App`), and `designs.Service.OnDownload` hears of every download. The core sends people who aren't signed in to `/signin`, which an extension that signs people in serves. `web/extension_test.go` shows each part.
 
-## Sheets
+### Sheets
 
 - Start a sheet with **New sheet** on the Sheets page, or with **Add to sheet** on any sticker. Sheets save automatically.
 - **A sheet is the size you choose**: **Size**, in the panel the **Sheet** button on the tool rail opens (the right-hand panel is only for the selected sticker), offers 3 × 4 in, 4 × 6 in, A6, 5 × 7 in, A5, 5.5 × 8.5 in and 6.75 × 9.25 in (the largest, and what a new sheet starts at), or any width and height from 50 mm a side up to 171.45 × 234.95 mm, either way up; **Turn** swaps them. The largest is Cricut's Print Then Cut limit, which also fits inside Silhouette's marks on Letter and A4. Stickers can go anywhere on the sheet, corners included: fitting the sheet and its registration marks on the paper happens when it's printed (see "Cutting on a Silhouette from the browser"). The size is kept in the sheet's layout JSON; sheets saved before sizes existed are the largest. The presets and limits are in `sheets/area.go`.
@@ -206,7 +221,7 @@ The core is one person's library. `web.Extension` (in `web/extension.go`) lets o
 - **Settings** saves a default cut line offset for new sheets.
 - The Silhouette print areas the marks have to fit inside come from Silhouette Studio's default registration marks and still need checking on a real machine.
 
-## Printing and cutting a sheet
+### Printing and cutting a sheet
 
 **Print and cut…** prepares two files. It is in the builder. The dialog asks which cutter you have only to show the right steps; the files are the same. It opens on **Silhouette** unless the browser remembers Cricut (the choice is kept in `localStorage`).
 
@@ -228,14 +243,14 @@ Silhouette Studio:
 
 Neither export adds registration marks: both apps print their own.
 
-## Cut lines
+### Cut lines
 
 - Each design gets a cut line at every offset from 0 to 5 mm (0.5 mm steps) when it's processed. The design page shows it with **Show cut line** and an offset slider (default 2 mm).
 - Artwork with a transparent background is traced: holes are filled so only the outside edge is cut, specks under 1 mm² are ignored, and the outline is grown by the offset and smoothed. Pieces far apart get separate cut lines until the offset joins them.
 - Images without transparency are cut as a rounded rectangle around the image.
 - The code is in `cutline` (pure Go: distance transform, edge tracing, simplification, smoothing).
 
-### Cutting on a Silhouette from the browser
+#### Cutting on a Silhouette from the browser
 
 Every sheet has a print-and-cut page at `/sheets/{id}/cut`, reached from **Lay out and cut** in the Silhouette tab of the Print and cut dialog. It needs no Silhouette Studio: it shows the page as it will print, with registration marks and each sheet's cut lines, beside five short steps (Lay out the page, Print, Load, Connect, Settings) and a Cut button. The cut lines change color as they are sent to the cutter.
 
@@ -253,10 +268,10 @@ Every sheet has a print-and-cut page at `/sheets/{id}/cut`, reached from **Lay o
 - **The test sheet** (`/cut/test`) finds the right numbers for a sticker paper. It prints a grid of squares with registration marks, forces across and depths down, and one such grid per number of passes, side by side (by default force 4 to 12 in steps of 2, depth 1 to 4, 1 and 2 passes: 40 squares in about 190 × 115 mm). Squares are 10 mm, labeled with their numbers, and shrink as far as 5 mm when a bigger range needs it: force 4 to 20 by depth 1 to 5 at 1 and 2 passes (90 squares) comes out at 5.5 mm. It cuts each square at its own settings. It uses the top or bottom half of the page or the whole page (up to 120 squares), so one sheet holds two tests. Each depth is a separate job, because the AutoBlade sets its depth at the start of a job; inside a job the force changes between squares. The person peels the squares, clicks the one that worked, and saves it as a material's kiss cut or through cut. Saved materials are kept in the database (`cut_settings`), up to 100.
 - **The code:** `static/js/silhouette.js` speaks the cutter's language (GPGL, following the [inkscape-silhouette](https://github.com/fablabnbg/inkscape-silhouette) project); the pages' own scripts are `cut.js` and `testcut.js`; the server supplies the sheets that can go on the page, the papers and marks, the person's saved materials and, through the export endpoints, each sheet's picture and `cuts.json`. `/labs/cutter` (development only) is a test page for the connection, with a full log.
 
-## Uploads
+### Uploads
 
 - The title starts as the file's name without its extension, until something else is typed.
-- PNG or JPEG (up to 20 MB, 8000 px per side) or SVG (up to 5 MB). The type is checked from the file's content, not its name.
+- PNG, JPEG or HEIC (up to 20 MB, 8000 px per side) or SVG (up to 5 MB). HEIC photos are converted to JPEG. The type is checked from the file's content, not its name.
 - Transparency is optional and decides the cut: images with a transparent background get a cut that follows the artwork; images without one (including every JPEG) are cut as a rounded rectangle.
 - JPEGs are turned upright and stripped of metadata such as GPS location before anyone can download them.
 - SVGs are sanitized before storage: scripts, event handlers, external references, `foreignObject` and animation are removed.
@@ -264,7 +279,7 @@ Every sheet has a print-and-cut page at `/sheets/{id}/cut`, reached from **Lay o
 - Owners can delete a design from its page.
 - Uploaded files are served from `/media/...` with a locked-down Content-Security-Policy and a visibility check on every request.
 
-## Storage layout
+### Storage layout
 
 Stored files are kept in a folder (the desktop app's `files/`, or `STORAGE_DIR`); anything implementing `storage.Files` can stand in, such as the website's bucket. Nothing is served from the store directly: the app reads each file and sends it, which is how private designs stay private.
 

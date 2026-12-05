@@ -8,7 +8,7 @@ import "errors"
 // "wails").
 const appBuilt = false
 
-// runApp needs the Wails build; see README, "Desktop app".
+// runApp needs the Wails build; see README, "Running from source".
 func runApp(args []string) error {
 	return errors.New("this build has no app window; build with -tags wails (make mac-app), or run `stickerbed desktop` to use the browser")
 }

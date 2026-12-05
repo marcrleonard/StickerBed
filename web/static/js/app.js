@@ -1,3 +1,39 @@
+// sbAsk asks a question in a dialog and resolves to true if the person
+// says yes; sbTell shows a message. The page's own dialogs stand in for
+// confirm() and alert(), which do nothing in the desktop app's window (its
+// web view has no panels for them).
+window.sbAsk = (message, { yes = "OK", no = "Cancel", danger = false } = {}) =>
+  new Promise((resolve) => {
+    const dialog = document.createElement("dialog");
+    dialog.className = "export-dialog ask-dialog";
+    const text = document.createElement("p");
+    text.textContent = message;
+    const actions = document.createElement("div");
+    actions.className = "dialog-actions";
+    const button = (label, cls, value) => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = cls;
+      b.textContent = label;
+      b.addEventListener("click", () => dialog.close(value));
+      actions.append(b);
+      return b;
+    };
+    if (no) button(no, "btn sec", "no");
+    const ok = button(yes, danger ? "btn sec danger" : "btn pri", "yes");
+    dialog.append(text, actions);
+    // Escape closes it with no answer.
+    dialog.addEventListener("close", () => {
+      dialog.remove();
+      resolve(dialog.returnValue === "yes");
+    });
+    document.body.append(dialog);
+    dialog.showModal();
+    // The safe answer has the focus: Cancel if there is one.
+    if (!no) ok.focus();
+  });
+window.sbTell = (message) => window.sbAsk(message, { no: "" });
+
 // Alpine components. The site uses Alpine's CSP build, so components are
 // registered here and templates only reference their names and properties.
 document.addEventListener("alpine:init", () => {
@@ -730,10 +766,17 @@ document.addEventListener("alpine:init", () => {
     },
   }));
 
-  // Asks before submitting a form that can't be undone.
+  // Asks before submitting a form that can't be undone. The answer button
+  // says what the form's own button says.
   Alpine.data("confirmSubmit", () => ({
     check(e) {
-      if (!window.confirm(this.$el.dataset.message)) e.preventDefault();
+      e.preventDefault();
+      const form = this.$el;
+      const button = form.querySelector("button[type=submit], button:not([type])");
+      const yes = (button && button.textContent.trim()) || "OK";
+      window.sbAsk(form.dataset.message, { yes, danger: true }).then((ok) => {
+        if (ok) form.submit();
+      });
     },
   }));
 
