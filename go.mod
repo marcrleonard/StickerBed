@@ -6,7 +6,6 @@ require (
 	github.com/fergusstrange/embedded-postgres v1.34.0
 	github.com/gen2brain/h265 v0.3.2
 	github.com/gen2brain/webp v0.6.4
-	github.com/google/gousb v1.1.3
 	github.com/jackc/pgx/v5 v5.11.0
 	github.com/pressly/goose/v3 v3.28.0
 	github.com/tetratelabs/wazero v1.12.0

@@ -60,33 +60,36 @@ To try the cutting pages without a cutter, start the app with `STICKERBED_FAKE_C
 
 ### Building and running
 
-On a Mac:
+You need Go 1.26 or newer and, on a Mac, Xcode's command line tools (`xcode-select --install`). Nothing else: no Homebrew, no pkg-config, no ImageMagick.
 
 ```bash
-brew install imagemagick pkg-config libusb
+git clone https://github.com/marcrleonard/stickerbed
+cd stickerbed
 make desktop      # in the browser, from source
-make app          # in its window, from source
-make mac-app      # dist/Stickerbed.app
+make app          # in its own window, from source (a Mac)
+make mac-app      # dist/Stickerbed.app (an Apple silicon Mac)
 ```
 
-`make mac-app` (`deploy/macos/build-app.sh`) needs an Apple silicon Mac, Xcode's command line tools and the Homebrew packages above; **the finished app needs nothing installed.** It downloads ONNX Runtime once (Microsoft's prebuilt library and headers, from its NuGet package, into `~/Library/Caches/stickerbed-build`), builds with the tags `wails usb onnx`, and bundles:
+What makes that work:
+
+- **Image work is Go**, in process: PNG and JPEG through the standard library, resizing through `golang.org/x/image`, WebP thumbnails through `gen2brain/webp` (libwebp translated to Go) and iPhone HEIC photos through `gen2brain/h265` (a pure-Go HEVC decoder). SVGs are drawn by resvg compiled to WebAssembly (`svgrender`).
+- **libusb is built from its source** (`cutterusb/internal/libusb`, libusb 1.0.29, LGPL-2.1) by cgo with the `usb` build tag, on macOS and Linux. It needs a C compiler and nothing installed.
+- **Postgres** is downloaded the first time the app runs (or bundled into the Mac app).
+- **ONNX Runtime**, for background removal, is the one prebuilt library. `make mac-app` downloads Microsoft's (from its NuGet package, about 180 MB, once, into `~/Library/Caches/stickerbed-build`) and checks it against the SHA-256 in `deploy/macos/build-app.sh`, as it does the Postgres it bundles. Builds without the `onnx` tag (`make desktop`, `make app`) leave background removal out.
+
+`make mac-app` builds with the tags `wails usb onnx` and makes an app that needs nothing installed:
 
 | What | Where in the app |
 |---|---|
 | The program | `Contents/MacOS/Stickerbed` |
-| `magick`, copied from Homebrew | `Contents/Helpers` |
-| Every library those and the program load (libusb, ONNX Runtime, ImageMagick's and theirs), copied by `deploy/macos/bundle_dylibs.py` with their references rewritten to `@executable_path/../Frameworks` | `Contents/Frameworks` |
-| ImageMagick's format modules and filters (with the `.la` files its loader reads), when Homebrew built it with modules | `Contents/Resources/ImageMagick` |
-| libheif's decoder plugins, if any | `Contents/PlugIns` |
-| ImageMagick's settings, Postgres, the icon (drawn by `stickerbed svg-png`) | `Contents/Resources` |
+| ONNX Runtime | `Contents/Frameworks` (the program's rpath points there) |
+| Postgres, the icon (drawn by `stickerbed svg-png`), licenses | `Contents/Resources` |
 
-At start the app points the tools at those (`desktop.BundledToolEnv`: `MAGICK_CONFIGURE_PATH`, `MAGICK_CODER_MODULE_PATH`, `LIBHEIF_PLUGIN_PATH`) and puts `Contents/Helpers` first on PATH. Run from source, it adds Homebrew's folders to PATH instead.
+The script ends by running `Stickerbed tools-check` inside the finished app (a PNG, a WebP thumbnail, a JPEG, a HEIC photo, background removal, an SVG with text, a sheet with a picture and text, and a print PDF) with a bare environment and `DYLD_PRINT_LIBRARIES=1`, and fails if a check fails or the app loads any library from outside itself and macOS. `stickerbed tools-check` works outside the app too.
 
-The script ends by checking the finished app with Homebrew out of reach: it runs `Stickerbed tools-check` (a PNG, a WebP thumbnail, a JPEG, HEIC support, an SVG with text, a sheet with a picture and text, and a print PDF, all through the app's own tools) with a bare environment and `DYLD_PRINT_LIBRARIES=1`, and fails if a check fails or any library loads from `/opt/homebrew` or `/usr/local`. `stickerbed tools-check` works outside the app too, to check whatever tools are on PATH.
+The app is signed ad hoc, which runs on the Mac that built it. Giving it to other people needs a Developer ID signature and notarization (not set up).
 
-The app is signed ad hoc, which runs on the Mac that built it. Giving it to other people needs a Developer ID signature and notarization (not set up). Mind the licenses when distributing it: some of what Homebrew's ImageMagick links (x265, for HEIC encoding, is GPL) makes the bundle's terms stricter than the code's own.
-
-Build tags: `wails` adds `stickerbed app` (without it the command says how to get it), `usb` adds libusb (without it the app has no USB of its own, and the window can't cut), `onnx` adds background removal. 
+Build tags: `wails` adds `stickerbed app` (without it the command says how to get it), `usb` adds the USB link to the cutter (without it the app's window can't cut; Chrome still can, through WebUSB), `onnx` adds background removal.
 
 ### Where things live
 
@@ -105,7 +108,7 @@ To back up or move your stickers, quit the app and copy the whole data folder.
 
 ## Developing
 
-You need Go 1.26 or newer (older `go` commands download it themselves). Nothing else: image work (PNG, JPEG, WebP, iPhone HEIC photos, SVG) is all Go, in process.
+You need Go 1.26 or newer (older `go` commands download it themselves), and a C compiler for the `usb` and `onnx` build tags. Image work (PNG, JPEG, WebP, iPhone HEIC photos, SVG) is all Go, in process.
 
 ```bash
 make desktop      # run the app in your browser, from source
@@ -166,7 +169,7 @@ cmd/stickerbed/        the program: `app` (its window, build tag "wails"), `desk
 app/                   puts the core together and runs it: database, files, services, web server, background jobs
 web/                   routes, middleware, templates and static files, and the extension API (extension.go)
 desktop/               the desktop app: data folder, single-copy lock, built-in Postgres, opening the browser
-cutterusb/             the desktop app's USB link to a Silhouette (libusb, build tag "usb"), and a pretend cutter
+cutterusb/             the desktop app's USB link to a Silhouette (libusb built from source, build tag "usb"), and a pretend cutter
 auth/                  sessions
 config/                settings, from the environment or the desktop app's own
 database/              Postgres pool, embedded migrations, SQL queries and sqlc-generated code (dbq)

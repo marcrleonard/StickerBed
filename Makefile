@@ -18,8 +18,8 @@ sqlc-check:
 desktop:
 	go run ./cmd/stickerbed desktop
 
-# Run the desktop app in its own window, with USB (on a Mac, with
-# Homebrew's libusb and pkg-config).
+# Run the desktop app in its own window, with USB (libusb is built from
+# its source, so it needs only a C compiler).
 app:
 	CGO_ENABLED=1 go run -tags "wails usb" ./cmd/stickerbed app
 

@@ -3,7 +3,11 @@
 package bgremove
 
 /*
-#cgo pkg-config: libonnxruntime
+// On Linux, distributions ship ONNX Runtime with a pkg-config file. On a
+// Mac, the build script downloads Microsoft's prebuilt library and passes
+// its folders in CGO_CFLAGS and CGO_LDFLAGS, so pkg-config isn't needed.
+#cgo linux pkg-config: libonnxruntime
+#cgo darwin LDFLAGS: -lonnxruntime
 #include <stdint.h>
 #include <stdlib.h>
 #include <string.h>
