@@ -1,0 +1,40 @@
+# Tests every pull request and every push to main, against a real Postgres.
+# Tests that need ImageMagick 7 or ONNX Runtime skip themselves here.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: stickerbed
+          POSTGRES_PASSWORD: stickerbed
+          POSTGRES_DB: stickerbed_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U stickerbed"
+          --health-interval 2s
+          --health-timeout 3s
+          --health-retries 30
+    env:
+      TEST_DATABASE_URL: postgres://stickerbed:stickerbed@localhost:5432/stickerbed_test?sslmode=disable
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: go.mod
+      - name: Check generated sqlc code
+        run: make sqlc-check
+      - name: Vet
+        run: go vet ./...
+      - name: Test
+        run: go test ./...

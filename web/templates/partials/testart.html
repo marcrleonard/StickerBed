@@ -1,0 +1,67 @@
+{{/* Pictures for cutting from the browser and test sheets, drawn in SVG
+     so they need no image files. Colors are fixed: they show paper and a
+     cutting mat, which look the same in either theme. */}}
+
+{{/* testGridIcon is a small test sheet: a grid of squares with the one
+     that worked filled in. */}}
+{{define "testGridIcon"}}<svg class="test-grid-icon" viewBox="0 0 44 35" width="44" height="35" aria-hidden="true">
+<g fill="#fff" stroke="#BFC9C5" stroke-width="1">
+<rect x=".5" y=".5" width="7" height="7" rx="1.5"/><rect x="9.5" y=".5" width="7" height="7" rx="1.5"/><rect x="18.5" y=".5" width="7" height="7" rx="1.5"/><rect x="27.5" y=".5" width="7" height="7" rx="1.5"/><rect x="36.5" y=".5" width="7" height="7" rx="1.5"/>
+<rect x=".5" y="9.5" width="7" height="7" rx="1.5"/><rect x="9.5" y="9.5" width="7" height="7" rx="1.5"/><rect x="27.5" y="9.5" width="7" height="7" rx="1.5"/><rect x="36.5" y="9.5" width="7" height="7" rx="1.5"/>
+<rect x=".5" y="18.5" width="7" height="7" rx="1.5"/><rect x="9.5" y="18.5" width="7" height="7" rx="1.5"/><rect x="18.5" y="18.5" width="7" height="7" rx="1.5"/><rect x="27.5" y="18.5" width="7" height="7" rx="1.5"/><rect x="36.5" y="18.5" width="7" height="7" rx="1.5"/>
+<rect x=".5" y="27.5" width="7" height="7" rx="1.5"/><rect x="9.5" y="27.5" width="7" height="7" rx="1.5"/><rect x="18.5" y="27.5" width="7" height="7" rx="1.5"/><rect x="27.5" y="27.5" width="7" height="7" rx="1.5"/><rect x="36.5" y="27.5" width="7" height="7" rx="1.5"/>
+</g>
+<rect x="18.5" y="9.5" width="7" height="7" rx="1.5" fill="#0F8A7B" stroke="#0F8A7B"/>
+</svg>{{end}}
+
+{{/* testGridArt is a test sheet after peeling: forces across, depths
+     down. Light settings at the top left didn't cut the sticker, the
+     middle kiss-cut it, and heavy ones at the bottom right went through
+     the backing. The lightest clean kiss cut is ticked. */}}
+{{define "testGridArt"}}<svg class="test-grid-art" viewBox="0 0 300 172" role="img" aria-label="A peeled test sheet: squares cut at forces 4 to 12 across and depths 1 to 4 down. Light settings at the top left didn't cut through the sticker, the middle kiss-cut it, and heavy settings at the bottom right cut through the backing. The square at force 8, depth 2 is ticked as the lightest clean kiss cut.">
+<rect width="300" height="172" fill="#fff"/>
+<rect x="6" y="4" width="9" height="9" fill="#16233A"/>
+<path d="M286 4V28H262" fill="none" stroke="#16233A" stroke-width="1.5"/>
+<g font-family="Geist Mono, monospace" font-size="9" fill="#566476" text-anchor="middle">
+<text x="66" y="22">F4</text><text x="110" y="22">F6</text><text x="154" y="22">F8</text><text x="198" y="22">F10</text><text x="242" y="22">F12</text>
+</g>
+<g font-family="Geist Mono, monospace" font-size="9" fill="#566476" text-anchor="end">
+<text x="38" y="50">D1</text><text x="38" y="86">D2</text><text x="38" y="122">D3</text><text x="38" y="158">D4</text>
+</g>
+<g fill="none" stroke="#9AA8B6" stroke-width="1.5" stroke-dasharray="3 3">
+<rect x="50" y="30" width="32" height="32" rx="4"/><rect x="94" y="30" width="32" height="32" rx="4"/><rect x="50" y="66" width="32" height="32" rx="4"/>
+</g>
+<g fill="#D7EFEB" stroke="#0F8A7B" stroke-width="1.5">
+<rect x="138" y="30" width="32" height="32" rx="4"/><rect x="182" y="30" width="32" height="32" rx="4"/><rect x="94" y="66" width="32" height="32" rx="4"/><rect x="182" y="66" width="32" height="32" rx="4"/><rect x="50" y="102" width="32" height="32" rx="4"/><rect x="94" y="102" width="32" height="32" rx="4"/><rect x="50" y="138" width="32" height="32" rx="4"/>
+</g>
+<g fill="#FFE3E0" stroke="#D23B2B" stroke-width="1.5">
+<rect x="226" y="30" width="32" height="32" rx="4"/><rect x="226" y="66" width="32" height="32" rx="4"/><rect x="138" y="102" width="32" height="32" rx="4"/><rect x="182" y="102" width="32" height="32" rx="4"/><rect x="226" y="102" width="32" height="32" rx="4"/><rect x="94" y="138" width="32" height="32" rx="4"/><rect x="138" y="138" width="32" height="32" rx="4"/><rect x="182" y="138" width="32" height="32" rx="4"/><rect x="226" y="138" width="32" height="32" rx="4"/>
+</g>
+<rect x="138" y="66" width="32" height="32" rx="4" fill="#0F8A7B" stroke="#0F8A7B" stroke-width="1.5"/>
+<path d="M146 82l6 6 11-12" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>{{end}}
+
+{{/* testGridKey explains testGridArt's colors. */}}
+{{define "testGridKey"}}<p class="test-grid-key">
+<span><i class="key-light"></i>Didn't cut through the sticker</span>
+<span><i class="key-kiss"></i>Kiss cut</span>
+<span><i class="key-through"></i>Cut through the backing</span>
+</p>{{end}}
+
+{{/* matArt is a printed page on a cutting mat: registration marks,
+     stickers, and cut lines, the first two already cut. */}}
+{{define "matArt"}}<svg class="mat-art" viewBox="0 0 156 200" width="156" height="200" aria-hidden="true">
+<rect width="156" height="200" fill="#9FB3C4"/>
+<path d="M26 0V200M52 0V200M78 0V200M104 0V200M130 0V200M0 26H156M0 52H156M0 78H156M0 104H156M0 130H156M0 156H156M0 182H156" stroke="#8CA2B6" stroke-width="1"/>
+<rect x="18" y="18" width="112" height="146" fill="#fff"/>
+<rect x="26" y="26" width="7" height="7" fill="#16233A"/>
+<path d="M108 26H122V40M26 142V156H40" fill="none" stroke="#16233A" stroke-width="1.5"/>
+<circle cx="56" cy="62" r="12" fill="#FF5A4F" stroke="#fff" stroke-width="3"/>
+<circle cx="56" cy="62" r="16.5" fill="none" stroke="#0F8A7B" stroke-width="1.5"/>
+<rect x="78" y="48" width="28" height="26" rx="6" fill="#FFC83D" stroke="#fff" stroke-width="3"/>
+<rect x="74" y="44" width="36" height="34" rx="9" fill="none" stroke="#0F8A7B" stroke-width="1.5"/>
+<circle cx="60" cy="110" r="14" fill="#0F8A7B" stroke="#fff" stroke-width="3"/>
+<circle cx="60" cy="110" r="18.5" fill="none" stroke="#FF5A4F" stroke-width="1.5" stroke-dasharray="4 3"/>
+<rect x="86" y="94" width="20" height="32" rx="5" fill="#4DB6FF" stroke="#fff" stroke-width="3"/>
+<rect x="82" y="90" width="28" height="40" rx="8" fill="none" stroke="#FF5A4F" stroke-width="1.5" stroke-dasharray="4 3"/>
+</svg>{{end}}

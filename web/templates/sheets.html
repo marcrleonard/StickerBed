@@ -1,0 +1,21 @@
+{{define "content"}}
+<section class="browse">
+  <div class="browse-head">
+    <h1 class="page-title">Sheets</h1>
+  </div>
+  <div class="bar">
+    <div class="bar-actions">
+      <a class="btn sec" href="/test-sheet">Test sheet <svg class="btn-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+      <form method="post" action="/sheets"><button class="btn pri" type="submit">New sheet</button></form>
+    </div>
+  </div>
+  {{if .Data.Tiles}}
+  <div class="sheet-tiles">{{range .Data.Tiles}}{{template "sheetTile" .}}{{end}}</div>
+  {{else}}
+  <div class="empty">
+    <p class="empty-title">No sheets yet</p>
+    <p>Start a new sheet, or use “Add to sheet” on any sticker.</p>
+  </div>
+  {{end}}
+</section>
+{{end}}

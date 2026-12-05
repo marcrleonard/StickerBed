@@ -1,0 +1,22 @@
+[package]
+name = "stickerbed-resvg"
+version = "0.1.0"
+edition = "2021"
+publish = false
+description = "resvg built to WebAssembly for Stickerbed's pure-Go SVG rendering (internal/svgrender)."
+license = "MPL-2.0"
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+# Text, and raster pictures (PNG, JPEG, GIF, WebP) embedded as data: URLs.
+# No system fonts or files: the Go side hands over the fonts.
+resvg = { version = "0.50", default-features = false, features = ["text", "raster-images"] }
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true

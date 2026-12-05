@@ -1,0 +1,92 @@
+{{/* uploadFields is the upload form's fields, used on the upload page and
+     in the sheet builder's upload dialog. It takes a web.uploadPage. Each
+     field has an error line (hidden when empty) the builder can fill in.
+     The file and the details are two blocks, so the upload page can put
+     them side by side. */}}
+{{define "uploadFields"}}
+<div class="field upload-file" x-data="dropzone"{{with .Shared}} data-shared-url="/share/{{.ID}}/file" data-shared-name="{{.Filename}}"{{end}}>
+  {{with .Shared}}<input type="hidden" name="shared" value="{{.ID}}">{{end}}
+  <label class="drop" :class="dropClass" @dragover.prevent="dragOver" @dragleave="dragLeave" @drop.prevent="dropFile">
+    <input class="sr-only" type="file" name="file" accept="image/png,image/jpeg,image/heic,image/heif,image/svg+xml,.png,.jpg,.jpeg,.heic,.heif,.svg" required x-ref="input" @change="picked">
+    <span class="drop-stage" x-show="preview" x-cloak>
+      <img class="drop-preview" :src="preview" @load="sized" @error="previewFailed" alt="">
+      <span class="drop-busy" x-show="working" aria-hidden="true" x-cloak><span class="spinner"></span>Removing the background…</span>
+    </span>
+    <span class="drop-text" x-text="label">Drop a PNG, JPEG, HEIC or SVG here, or click to choose a file</span>
+    <span class="hint" x-show="empty">PNG, JPEG and HEIC up to {{.MaxRasterMB}} MB, SVG up to {{.MaxSVGMB}} MB</span>
+    <span class="drop-change" x-show="hasFile" x-cloak>Choose a different file</span>
+  </label>
+  <button class="btn sec small" type="button" x-show="canEdit" @click="openEditor" x-cloak>Edit the cut-out</button>
+  <input class="sr-only" type="file" name="mask" accept="image/png" tabindex="-1" aria-hidden="true" x-ref="mask">
+  <dialog class="export-dialog cutout-dialog" x-ref="editor" aria-labelledby="cutout-title" @cancel="cancelEdit" @keydown="editorKey">
+    <h2 id="cutout-title">Edit the cut-out</h2>
+    <p class="hint">Paint with <strong>Keep</strong> to bring back parts of the picture and with <strong>Erase</strong> to remove them. Removed parts are tinted red.</p>
+    <div class="cutout-tools">
+      <div class="tabs" role="group" aria-label="Brush">
+        <button type="button" :aria-pressed="keepPressed" @click="useKeep">Keep</button>
+        <button type="button" :aria-pressed="erasePressed" @click="useErase">Erase</button>
+      </div>
+      <label class="cutout-size">Brush size <input type="range" min="4" max="120" value="28" x-ref="brush" @input="setBrush"></label>
+      <label class="check"><input type="checkbox" checked x-ref="tint" @change="redraw"> Show removed parts</label>
+    </div>
+    <div class="cutout-stage">
+      <canvas x-ref="view" @pointerdown="strokeStart" @pointermove="strokeMove" @pointerup="strokeEnd" @pointercancel="strokeEnd" @pointerleave="hideCursor"></canvas>
+      <span class="cutout-cursor" x-ref="cursor" hidden></span>
+    </div>
+    <div class="cutout-actions">
+      <button class="btn sec" type="button" @click="undo" :disabled="noUndo">Undo</button>
+      <button class="btn sec" type="button" @click="redo" :disabled="noRedo">Redo</button>
+      <button class="btn sec" type="button" @click="startOver" :disabled="noStartOver">Start over</button>
+      <span class="cutout-gap"></span>
+      <button class="btn sec" type="button" @click="cancelEdit">Cancel</button>
+      <button class="btn pri" type="button" @click="applyEdit">Use this cut-out</button>
+    </div>
+  </dialog>
+  <p class="field-error" role="alert" data-error-for="file"{{if not .Errors.file}} hidden{{end}}>{{.Errors.file}}</p>
+  <p class="field-warning" role="status" x-show="warning" x-text="warning" x-cloak></p>
+  <label class="check"><input type="checkbox" name="crop" value="1" x-ref="crop" @change="toggleCrop"{{if .Crop}} checked{{end}}> Crop to the artwork</label>
+  <label class="check"><input type="checkbox" name="remove_background" value="1" x-ref="remove" @change="toggleRemove" :disabled="isSVG"{{if .RemoveBackground}} checked{{end}}> Remove the background</label>
+  <p class="hint" role="status" aria-live="polite" x-text="note">Cropping trims empty space around the artwork. Removing the background is for photos and other PNG, JPEG or HEIC pictures: the subject is cut out and the cut line follows it.</p>
+</div>
+
+{{template "uploadDetails" .}}
+{{end}}
+
+{{/* uploadDetails is the title, description, categories, tags and
+     visibility fields, also used to edit a design after upload. */}}
+{{define "uploadDetails"}}
+<div class="upload-details">
+<div class="field">
+  <label for="upload-title">Title</label>
+  <input id="upload-title" name="title" value="{{.Title}}" required maxlength="80">
+  <p class="field-error" role="alert" data-error-for="title"{{if not .Errors.title}} hidden{{end}}>{{.Errors.title}}</p>
+</div>
+
+<div class="field">
+  <label for="upload-description">Description <span class="optional">optional</span></label>
+  <textarea id="upload-description" name="description" rows="3" maxlength="2000">{{.Desc}}</textarea>
+  <p class="field-error" role="alert" data-error-for="description"{{if not .Errors.description}} hidden{{end}}>{{.Errors.description}}</p>
+</div>
+
+<fieldset class="field">
+  <legend>Categories <span class="optional">up to 3</span></legend>
+  <div class="check-chips">
+    {{range .Categories}}
+    <label><input type="checkbox" name="categories" value="{{.Slug}}"{{if index $.Selected .Slug}} checked{{end}}> {{.Name}}</label>
+    {{end}}
+  </div>
+  <p class="field-error" role="alert" data-error-for="categories"{{if not .Errors.categories}} hidden{{end}}>{{.Errors.categories}}</p>
+</fieldset>
+
+<div class="field">
+  <label for="upload-tags">Tags <span class="optional">optional</span></label>
+  <input id="upload-tags" name="tags" value="{{.Tags}}" placeholder="mushroom, forest, cottagecore">
+  <p class="hint">Separate tags with commas. Up to 10.</p>
+  <p class="field-error" role="alert" data-error-for="tags"{{if not .Errors.tags}} hidden{{end}}>{{.Errors.tags}}</p>
+</div>
+
+{{/* uploadVisibility is who can see the sticker; the core keeps the
+     value it has. An extension that shares stickers asks. */}}
+{{block "uploadVisibility" .}}<input type="hidden" name="visibility" value="{{or .Visibility "public"}}">{{end}}
+</div>
+{{end}}

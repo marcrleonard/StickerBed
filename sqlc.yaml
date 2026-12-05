@@ -1,0 +1,28 @@
+# sqlc generates typed Go for the queries in database/queries from
+# the goose migrations. Run `make sqlc` after changing either.
+version: "2"
+sql:
+  - engine: postgresql
+    schema: database/migrations
+    queries: database/queries
+    gen:
+      go:
+        package: dbq
+        out: database/dbq
+        sql_package: pgx/v5
+        emit_pointers_for_null_types: true
+        overrides:
+          - db_type: pg_catalog.numeric
+            go_type: float64
+          - db_type: pg_catalog.numeric
+            nullable: true
+            go_type:
+              type: float64
+              pointer: true
+          - db_type: timestamptz
+            go_type: time.Time
+          - db_type: timestamptz
+            nullable: true
+            go_type:
+              type: time.Time
+              pointer: true

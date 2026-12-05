@@ -1,0 +1,109 @@
+{{define "content"}}
+<div class="cutpage">
+  <div class="cut-top">
+    <a class="cut-back" href="/test-sheet"><span aria-hidden="true">←</span> Test sheets</a>
+    <h1>Test sheet</h1>
+    <span class="cut-device" id="cut-device"><i aria-hidden="true"></i><span id="cut-device-name">No cutter connected</span></span>
+  </div>
+  <div class="cut-body">
+    <section class="cut-stage" aria-label="The test page as it prints">
+      <p class="fit-status" id="cut-status" role="status" aria-live="polite">Each square is cut with a different force and depth.</p>
+      <svg id="cut-preview" class="cut-preview" role="img" aria-label="The printed test page, with registration marks and a grid of squares to cut"></svg>
+    </section>
+
+    <aside class="cut-panel" aria-label="Test cut">
+      <p class="notice" id="cut-unsupported" hidden>This browser can't reach USB devices, so it can print the test page but not cut it. Use Chrome or Edge on a computer.</p>
+      <ol class="cut-steps">
+        <li class="cut-step" id="step-grid">
+          <h2><span class="num">1</span>Choose the range</h2>
+          <div class="tc-range">
+            <span>Force</span>
+            <label>From<input type="number" id="tc-force-from" min="1" max="33"></label>
+            <label>To<input type="number" id="tc-force-to" min="1" max="33"></label>
+            <label>Step<input type="number" id="tc-force-step" min="1" max="10"></label>
+            <span>Depth</span>
+            <label>From<input type="number" id="tc-depth-from" min="0" max="10"></label>
+            <label>To<input type="number" id="tc-depth-to" min="0" max="10"></label>
+            <span></span>
+            <span>Passes</span>
+            <label>From<input type="number" id="tc-passes-from" min="1" max="3"></label>
+            <label>To<input type="number" id="tc-passes-to" min="1" max="3"></label>
+            <span></span>
+          </div>
+          <div class="cut-dials tc-dials">
+            <label>Speed<input type="number" id="tc-speed" min="1" max="30"></label>
+          </div>
+          <p class="hint" id="tc-grid-hint"></p>
+        </li>
+        <li class="cut-step" id="step-print">
+          <h2><span class="num">2</span>Print</h2>
+          <div class="cut-row">
+            <select id="tc-paper" aria-label="Paper">
+              <option value="letter">Letter</option>
+              <option value="a4">A4</option>
+            </select>
+            <select id="tc-area" aria-label="Part of the page"></select>
+            <button class="btn sec" id="cut-print" type="button">Print</button>
+          </div>
+          <p class="hint">On the sticker paper you're testing. {{if $.InWindow}}Opens in Preview: print at 100% (Actual Size).{{else}}Scale 100%, margins none.{{end}} A half leaves the other half of the sheet for a second test.</p>
+        </li>
+        <li class="cut-step" id="step-load">
+          <h2><span class="num">3</span>Load</h2>
+          <div class="cut-fields">
+            <label for="tc-mat">Mat</label>
+            <select id="tc-mat"></select>
+          </div>
+          <p class="hint">Page on the mat's top-left corner, black square at the top left. Load the mat.</p>
+        </li>
+        <li class="cut-step" id="step-connect">
+          <h2><span class="num">4</span>Connect</h2>
+          <div class="cut-row">
+            <button class="btn sec" id="cut-connect" type="button">Connect cutter</button>
+            <span class="hint" id="cut-tool"></span>
+          </div>
+          <p class="hint" id="tc-blade-hint" hidden>This blade's depth is set by hand, so every column cuts at the depth on its dial. Set Depth from and to that number.</p>
+        </li>
+      </ol>
+      <div class="cut-go">
+        <div class="cut-progress" id="cut-progress" hidden><div id="cut-bar"></div></div>
+        <button class="btn pri block" id="cut-start" type="button" disabled>Cut the test</button>
+        <button class="btn sec block" id="cut-stop" type="button" hidden>Stop</button>
+      </div>
+
+      <section class="cut-step tc-results" id="step-save" aria-labelledby="tc-save-title">
+        <h2 id="tc-save-title"><span class="num">5</span>Save what worked</h2>
+        <p class="hint">Peel each square. A kiss cut peels off and leaves the backing whole; a through cut comes out with its backing. Pick the lightest square that does it cleanly.</p>
+        <div class="tc-cells" id="tc-cells" role="group" aria-label="Squares, by passes, force and depth"></div>
+        <div class="cut-fields">
+          <label for="tc-material">Material</label>
+          <input id="tc-material" list="tc-materials" maxlength="60" placeholder="Matte sticker paper" autocomplete="off">
+          <datalist id="tc-materials"></datalist>
+        </div>
+        <div class="tc-cut-kind" role="radiogroup" aria-label="Kind of cut">
+          <label><input type="radio" name="tc-cut" value="kiss" checked> Kiss cut</label>
+          <label><input type="radio" name="tc-cut" value="through"> Through cut</label>
+        </div>
+        <button class="btn pri" id="tc-save" type="button" disabled>Save setting</button>
+        <p class="hint" id="tc-save-msg" role="status" aria-live="polite"></p>
+      </section>
+
+      <section class="tc-saved" aria-labelledby="tc-saved-title">
+        <h2 id="tc-saved-title">Your materials</h2>
+        <p class="hint" id="tc-none">None saved yet. Saved settings appear as presets when you cut a sheet.</p>
+        <ul class="tc-saved-list" id="tc-saved"></ul>
+      </section>
+
+      <details class="cut-log-box">
+        <summary>Log</summary>
+        <button class="btn sec" id="cut-copy" type="button">Copy</button>
+        <pre class="lab-log" id="cut-log"></pre>
+      </details>
+    </aside>
+  </div>
+</div>
+{{/* Only this shows when the test page is printed. */}}
+<div class="print-sheet" id="print-sheet"></div>
+<script type="application/json" id="testcut-data">{{.Data.DataJSON}}</script>
+<script defer src="{{static "js/silhouette.js"}}"></script>
+<script defer src="{{static "js/testcut.js"}}"></script>
+{{end}}

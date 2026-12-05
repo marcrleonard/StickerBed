@@ -1,0 +1,20 @@
+{{define "content"}}
+{{with .Data}}
+<nav class="crumb" aria-label="Breadcrumb">
+  <a href="{{designURL .Design.ID}}">{{.Design.Title}}</a> /
+  <span aria-current="page">Edit details</span>
+</nav>
+<section class="panel wide-panel">
+  <h1>Edit details</h1>
+  <p class="muted">Change how this sticker is described and found. The artwork and its cut line stay as they are.</p>
+  {{if .Form.Errors}}<p class="alert" role="alert">Fix the problems below, then save again.</p>{{end}}
+  <form method="post" action="{{designURL .Design.ID}}/edit" class="form">
+    {{template "uploadDetails" .Form}}
+    <div class="dialog-actions">
+      <a class="btn sec" href="{{designURL .Design.ID}}">Cancel</a>
+      <button class="btn pri" type="submit">Save changes</button>
+    </div>
+  </form>
+</section>
+{{end}}
+{{end}}

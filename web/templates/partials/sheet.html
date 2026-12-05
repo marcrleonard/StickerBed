@@ -1,0 +1,30 @@
+{{/* sheetTile is a sheet in a grid, drawn from its stored
+     positions. It takes a web.SheetTile. Under it, sheetTileAbout says how
+     many stickers and what size; an extension can say more. */}}
+{{define "sheetTile"}}
+<a class="sheet-tile" href="/sheets/{{.Sheet.ID}}">
+  <svg class="sheet-thumb" viewBox="0 0 {{.W}} {{.H}}" role="img" aria-label="Preview of {{.Sheet.Name}}">
+    {{/* One filter per sticker that needs one: its color wash, and for a cut
+         line that follows the artwork its background and outline, made by
+         growing the artwork's shape. */}}
+    {{with .Filters}}<defs>{{range .}}
+      <filter id="{{.ID}}" x="-40%" y="-40%" width="180%" height="180%" color-interpolation-filters="sRGB">
+        {{if .Wash}}<feColorMatrix in="SourceGraphic" type="matrix" values="{{.Wash}}" result="art"></feColorMatrix>{{else}}<feOffset in="SourceGraphic" result="art"></feOffset>{{end}}
+        {{if .Backed}}
+        {{if .Outer}}<feMorphology in="SourceAlpha" operator="dilate" radius="{{.Outer}}" result="outer"></feMorphology>{{else}}<feOffset in="SourceAlpha" result="outer"></feOffset>{{end}}
+        {{if .Band}}<feFlood flood-color="{{.Band}}"></feFlood><feComposite in2="outer" operator="in" result="band"></feComposite>{{end}}
+        {{if .Fill}}{{if .HasInner}}<feMorphology in="SourceAlpha" operator="dilate" radius="{{.Inner}}" result="inner"></feMorphology><feFlood flood-color="{{.Fill}}"></feFlood><feComposite in2="inner" operator="in" result="fill"></feComposite>{{else}}<feFlood flood-color="{{.Fill}}"></feFlood><feComposite in2="outer" operator="in" result="fill"></feComposite>{{end}}{{end}}
+        <feMerge>{{if .Band}}<feMergeNode in="band"></feMergeNode>{{end}}{{if .Fill}}<feMergeNode in="fill"></feMergeNode>{{end}}<feMergeNode in="art"></feMergeNode></feMerge>
+        {{end}}
+      </filter>{{end}}
+    </defs>{{end}}
+    <rect x="0" y="0" width="{{.W}}" height="{{.H}}" class="sheet-thumb-paper"></rect>
+    {{range .Items}}<g{{with .Rotate}} transform="{{.}}"{{end}}>
+      {{if .Backing}}<g transform="translate({{.X}} {{.Y}})">{{range .Backing}}<path d="{{.D}}" fill="{{.Fill}}"></path>{{end}}</g>{{end}}
+      {{if .Href}}<image href="{{.Href}}" x="{{.X}}" y="{{.Y}}" width="{{.W}}" height="{{.H}}" preserveAspectRatio="none"{{with .Filter}} filter="url(#{{.}})"{{end}}></image>{{else}}<rect x="{{.X}}" y="{{.Y}}" width="{{.W}}" height="{{.H}}" rx="{{.RX}}" fill="{{.Fill}}"></rect>{{end}}
+    </g>{{end}}
+  </svg>
+  <strong>{{.Sheet.Name}}</strong>
+  <span class="muted">{{block "sheetTileAbout" .}}{{.Stickers}} {{plural .Stickers "sticker" "stickers"}} · {{.Sheet.SizeLabel}}{{end}}</span>
+</a>
+{{end}}

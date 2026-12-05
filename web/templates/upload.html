@@ -1,0 +1,14 @@
+{{define "content"}}
+<section class="panel upload-panel">
+  <h1>Upload a sticker</h1>
+  <p class="muted">Upload a PNG, JPEG, HEIC or SVG. With a transparent background, the cut line follows the edge of your artwork. Without one, the sticker is cut as a rounded rectangle around the whole image.</p>
+
+  {{if .Data.SharedGone}}<p class="alert" role="alert">That shared picture is no longer here. Shared pictures wait a day, and go once they're uploaded. Share it again, or choose a file below.</p>{{end}}
+  {{if .Data.Errors}}<p class="alert" role="alert">{{if .Data.Shared}}Fix the problems below, then upload again.{{else}}Fix the problems below, then choose your file again. Browsers clear the file after a failed upload.{{end}}</p>{{end}}
+
+  <form method="post" action="/upload" enctype="multipart/form-data" class="form upload-form">
+    {{template "uploadFields" .Data}}
+    <button class="btn pri" type="submit">Upload sticker</button>
+  </form>
+</section>
+{{end}}

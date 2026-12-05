@@ -1,0 +1,312 @@
+{{define "content"}}
+{{with .Data}}
+{{if .IsOwner}}
+<div class="builder">
+  <div class="builder-top">
+    <input class="sheet-name" id="sheet-name" aria-label="Sheet name" maxlength="80">
+    {{block "sheetVisibility" $}}{{end}}
+    {{/* The status and the button stay together, and the status keeps room
+         for its usual messages, so "Saving…" turning into "Saved" can't
+         push the button to a new row and shift the sheet. */}}
+    <div class="top-actions">
+      <span class="save-status" id="save-status" role="status" aria-live="polite"></span>
+      <button class="btn pri" id="export-start" type="button">Print and cut…</button>
+    </div>
+  </div>
+
+  <div class="builder-app">
+    <div class="tool-rail" id="tool-rail" role="toolbar" aria-label="Sheet tools">
+      <button class="tool pri" id="add-sticker" type="button">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+        <span>Sticker</span>
+      </button>
+      <button class="tool" id="add-text" type="button">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7V4h14v3M12 4v16M9 20h6"/></svg>
+        <span>Text</span>
+      </button>
+      <span class="tool-gap" aria-hidden="true"></span>
+      <button class="tool" id="sheet-tool" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="sheet-flyout">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l4 4v14H6z"/><path d="M15 3v4h4"/></svg>
+        <span>Sheet</span>
+      </button>
+      <button class="tool" id="arrange" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="arrange-flyout">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>
+        <span>Arrange</span>
+      </button>
+      <button class="tool" id="undo" type="button">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg>
+        <span>Undo</span>
+      </button>
+      <button class="tool" id="redo" type="button">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 14 5-5-5-5"/><path d="M20 9H10a6 6 0 0 0 0 12h3"/></svg>
+        <span>Redo</span>
+      </button>
+    </div>
+    {{/* Sheet and Arrange open these beside the rail, over the stage, so
+         the sheet doesn't move. Escape or a click elsewhere closes them. */}}
+    <div class="flyout" id="sheet-flyout" role="dialog" aria-label="Sheet settings" hidden>
+      <div class="panel-section">
+      <h2 class="panel-label">Sheet</h2>
+      <div class="field">
+        <label for="sheet-size">Size</label>
+        <select id="sheet-size"></select>
+        <div class="size-fields">
+          <label>Width, mm<input type="number" id="sheet-w" step="0.01" inputmode="decimal"></label>
+          <label>Height, mm<input type="number" id="sheet-h" step="0.01" inputmode="decimal"></label>
+          <button class="btn pri" type="button" id="sheet-apply" hidden>Use this size</button>
+          <button class="btn sec" type="button" id="sheet-turn">Make landscape</button>
+        </div>
+        <p class="hint" id="sheet-size-hint"></p>
+      </div>
+      <div class="field"><label for="sheet-offset">Cut line offset <output id="sheet-offset-value"></output></label><input type="range" id="sheet-offset" min="0"></div>
+      <p class="hint">Used by every sticker that doesn't have its own.</p>
+      <label class="switch"><input type="checkbox" id="show-cuts" checked> Show cut lines</label>
+      <p class="hint">Drag stickers to place them, or nudge the selected one with the arrow keys (hold Shift for 10 mm). New stickers go in the first free spot. Shortcuts: Ctrl or ⌘ with Z to undo, with Shift and Z to redo, with D to duplicate the selected sticker.</p>
+      </div>
+      <div class="panel-section">
+      <form method="post" action="/sheets/{{.Sheet.ID}}/delete" x-data="confirmSubmit" data-message="Delete “{{.Sheet.Name}}”? This can't be undone." @submit="check">
+        <button class="btn sec block danger" type="submit">Delete sheet</button>
+      </form>
+      </div>
+    </div>
+    <div class="flyout" id="arrange-flyout" role="dialog" aria-label="Arrange" hidden>
+      <div class="panel-section">
+        <h2 class="panel-label">Selected sticker</h2>
+        <div class="align-row">
+          <button class="btn sec" type="button" data-place="left"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4v16"/><rect x="8" y="9" width="10" height="6"/></svg>Left</button>
+          <button class="btn sec" type="button" data-place="center"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v16"/><rect x="7" y="9" width="10" height="6"/></svg>Center</button>
+          <button class="btn sec" type="button" data-place="right"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 4v16"/><rect x="6" y="9" width="10" height="6"/></svg>Right</button>
+          <button class="btn sec" type="button" data-place="top"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16"/><rect x="9" y="8" width="6" height="10"/></svg>Top</button>
+          <button class="btn sec" type="button" data-place="middle"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16"/><rect x="9" y="7" width="6" height="10"/></svg>Middle</button>
+          <button class="btn sec" type="button" data-place="bottom"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h16"/><rect x="9" y="6" width="6" height="10"/></svg>Bottom</button>
+        </div>
+        <p class="hint" id="place-hint">Moves it to that edge or the middle of the sheet, its cut line just touching the edge.</p>
+      </div>
+      <div class="panel-section">
+        <h2 class="panel-label">Arrange all</h2>
+        <p class="hint">Packs every sticker again at its size, each row lined up:</p>
+        <div class="align-row">
+          <button class="btn sec" type="button" data-align="left"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4v16M8 7h12M8 12h8M8 17h10"/></svg>Left</button>
+          <button class="btn sec" type="button" data-align="center"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v16M5 7h14M7 12h10M6 17h12"/></svg>Center</button>
+          <button class="btn sec" type="button" data-align="right"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 4v16M4 7h12M8 12h8M6 17h10"/></svg>Right</button>
+        </div>
+      </div>
+      <div class="panel-section">
+        <h2 class="panel-label">Fill the sheet</h2>
+        <p class="hint">Resizes every sticker by the same amount, as large as they all fit, and packs them, centered.</p>
+        <button class="btn sec block" type="button" id="fill-sheet">Fill the sheet</button>
+      </div>
+    </div>
+    <section class="builder-stage" aria-label="Sheet">
+      <div class="stage-sheet" id="stage-sheet">
+        <svg id="sheet-svg" class="sheet-svg" role="img" aria-label="Sticker sheet preview"></svg>
+      </div>
+      {{/* The status keeps to one line in the stage's corner, so a long
+           warning can't push the sheet around. */}}
+      <div class="fit-slot"><p class="fit-status" id="fit-status" role="status" aria-live="polite"></p></div>
+      <div class="tray" id="tray" hidden>
+        <h3>Not on the sheet</h3>
+        <div id="tray-items"></div>
+      </div>
+    </section>
+
+    <aside class="builder-right" aria-label="Selected sticker">
+      <div class="panel-section">
+      <h2 class="panel-label">Selected <output id="item-name"></output></h2>
+      <p class="hint" id="no-selection">Click a sticker on the sheet to resize, rotate or change its cut line.</p>
+      <div id="item-panel" class="item-panel" hidden>
+        <div class="field" id="text-field"><label for="item-text">Text</label><input id="item-text" type="text"></div>
+        <div class="field" id="font-field"><label for="item-font">Font</label><select id="item-font"></select></div>
+        <div class="field" id="color-field"><span class="field-label">Color</span><div class="swatches" id="item-colors"></div></div>
+        <div class="field"><label for="item-size">Size <output id="item-size-value"></output></label><input type="range" id="item-size" step="1"><p class="hint resolution" id="item-resolution" hidden></p></div>
+        <div class="field"><label for="item-rotation">Rotate <output id="item-rotation-value"></output></label><input type="range" id="item-rotation" min="-180" max="180" step="5"></div>
+        <h3 class="panel-sub">Cut line</h3>
+        <div class="field">
+          <label for="item-offset">Offset <output id="item-offset-value"></output></label>
+          <input type="range" id="item-offset" min="0">
+          <label class="check"><input type="checkbox" id="item-offset-own"> Use its own offset instead of the sheet's</label>
+        </div>
+        <div class="field" id="shape-field">
+          <label for="item-shape">Cut shape</label>
+          <select id="item-shape">
+            <option value="">Follows the artwork</option>
+            <option value="circle">Circle</option>
+            <option value="square">Square</option>
+            <option value="rectangle">Rectangle</option>
+          </select>
+        </div>
+        <h3 class="panel-sub">Appearance</h3>
+        <div class="field">
+          <label class="check"><input type="checkbox" id="item-outline-on"> Add an outline</label>
+          <div class="outline-fields" id="outline-fields">
+            <span class="field-label">Outline color</span>
+            <div class="swatches" id="outline-colors"><input type="color" class="swatch swatch-custom" id="outline-custom" title="Pick any color" aria-label="Pick any color"></div>
+            <label for="outline-width">Outline width <output id="outline-width-value"></output></label>
+            <input type="range" id="outline-width" min="0.5">
+            <p class="hint" id="outline-hint"></p>
+          </div>
+        </div>
+        <div class="field" id="wash-field">
+          <label class="check"><input type="checkbox" id="item-wash-on"> Color wash</label>
+          <div class="outline-fields" id="wash-fields">
+            <span class="field-label">Wash color</span>
+            <div class="swatches" id="wash-colors"><input type="color" class="swatch swatch-custom" id="wash-custom" title="Pick any color" aria-label="Pick any color"></div>
+            <p class="hint">Prints the artwork in one color: dark parts take the color and light parts stay light. Best for single-color artwork.</p>
+          </div>
+        </div>
+        <div class="field">
+          <label class="check"><input type="checkbox" id="item-bg-on"> Background color</label>
+          <div class="outline-fields" id="bg-fields">
+            <div class="swatches" id="bg-colors"><input type="color" class="swatch swatch-custom" id="bg-custom" title="Pick any color" aria-label="Pick any color"></div>
+            <p class="hint" id="bg-hint"></p>
+          </div>
+        </div>
+        <div class="pair-row">
+          <button class="btn sec" id="duplicate-item" type="button">Duplicate</button>
+          <button class="btn sec danger" id="remove-item" type="button">Remove</button>
+        </div>
+      </div>
+      </div>
+    </aside>
+  </div>
+</div>
+{{else}}
+<section class="sheet-view">
+  <div class="bar">
+    <div>
+      <h1 class="page-title">{{.Sheet.Name}}</h1>
+      <p class="muted">{{block "sheetViewAbout" $}}{{end}}{{.Sheet.SizeLabel}} · {{mm .Sheet.CutOffsetMM}} mm cut line offset</p>
+    </div>
+    {{block "sheetViewActions" $}}{{end}}
+  </div>
+  {{block "sheetViewNotice" $}}<p class="notice view-only">This sheet is someone else's. You can look at it but not change it.</p>{{end}}
+  <p class="fit-status" id="fit-status" role="status"></p>
+  <svg id="sheet-svg" class="sheet-svg" role="img" aria-label="Sticker sheet preview"></svg>
+</section>
+{{end}}
+{{if .IsOwner}}
+<dialog class="export-dialog picker-dialog" id="picker-dialog" aria-labeledby="picker-title">
+  <h2 id="picker-title">Add a sticker</h2>
+  <div class="picker-bar">
+    <div class="tabs" role="tablist" aria-label="Whose stickers to show"{{if eq (len .Tabs) 1}} hidden{{end}}>
+      {{range .Tabs}}<button type="button" role="tab" id="picker-tab-{{.Key}}" data-tab="{{.Key}}" aria-controls="picker-grid">{{.Label}}</button>{{end}}
+    </div>
+    <input type="search" id="picker-search" placeholder="Search stickers" aria-label="Search stickers">
+  </div>
+  <div class="picker-grid" id="picker-grid" role="tabpanel"></div>
+  <p class="upload-status" id="picker-status" role="status" aria-live="polite"></p>
+  <div class="dialog-actions">
+    <button class="btn sec" id="upload-open" type="button">Upload a new sticker</button>
+    <button class="btn pri" id="picker-done" type="button">Done</button>
+  </div>
+</dialog>
+<dialog class="export-dialog upload-dialog" id="upload-dialog" aria-labeledby="upload-title-heading">
+  <h2 id="upload-title-heading">Upload a sticker</h2>
+  <p class="muted">It's added to your stickers and placed on this sheet once it's ready. With a transparent background, the cut line follows the artwork; without one, it's cut as a rounded rectangle.</p>
+  <form class="form" id="upload-form" enctype="multipart/form-data">
+    {{template "uploadFields" .Upload}}
+    <p class="upload-status" id="upload-status" role="status" aria-live="polite"></p>
+    <div class="dialog-actions">
+      <button class="btn sec" type="button" id="upload-cancel">Cancel</button>
+      <button class="btn pri" type="submit" id="upload-submit">Upload and add to sheet</button>
+    </div>
+  </form>
+</dialog>
+{{end}}
+{{if .IsOwner}}
+{{/* Asked before the sheet changes size, when it has stickers on it. */}}
+<dialog class="export-dialog resize-dialog" id="resize-dialog" aria-labelledby="resize-title">
+  <h2 id="resize-title">Change the sheet size?</h2>
+  <p class="hint">What should happen to the stickers on it?</p>
+  <div class="resize-options">
+    <button class="resize-option" type="button" data-resize="fit"><strong>Fit the layout</strong><span>Keeps your arrangement and shrinks or grows it to fit the new size.</span></button>
+    <button class="resize-option" type="button" data-resize="fill"><strong>Fill the sheet</strong><span>Resizes every sticker by the same amount, as large as they all fit, and packs them again.</span></button>
+    <button class="resize-option" type="button" data-resize="arrange"><strong>Keep their sizes and arrange</strong><span>Packs them again at the sizes they are now.</span></button>
+    <button class="resize-option" type="button" data-resize="leave"><strong>Leave them as they are</strong><span>Anything past the new edge turns red for you to move.</span></button>
+  </div>
+  <div class="dialog-actions"><button class="btn sec" type="button" id="resize-cancel">Cancel</button></div>
+</dialog>
+{{end}}
+{{if $.User}}
+<dialog class="export-dialog print-dialog" id="export-dialog" aria-labelledby="export-title">
+  <div class="print-head">
+    <div>
+      <h2 id="export-title">Print and cut</h2>
+      {{/* The sticker count and size are added once the files are ready. */}}
+      <p class="print-summary" id="export-summary">{{.Sheet.Name}}</p>
+    </div>
+    <form method="dialog"><button class="icon-btn" type="submit" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></form>
+  </div>
+  <p class="export-status" id="export-status" role="status" aria-live="polite"></p>
+  <div class="print-ready" id="export-ready" hidden>
+    <div class="print-cutter">
+      <span id="export-brands-label">Your cutter</span>
+      <div class="tabs" id="export-brands" role="tablist" aria-labelledby="export-brands-label">
+        {{range .Cutters}}<button type="button" role="tab" data-brand="{{.Brand}}" aria-controls="steps-{{.Brand}}">{{.Short}}</button>{{end}}
+      </div>
+    </div>
+
+    <div class="export-steps" id="steps-silhouette" role="tabpanel" data-brand="silhouette" hidden>
+      {{/* Cutting without Silhouette Studio, on its own page, comes first. */}}
+      <div class="print-direct">
+        <div class="print-direct-art">{{template "matArt"}}</div>
+        <div class="print-direct-text">
+          <h3>Cut it from this site <span class="pill">Recommended</span></h3>
+          <p class="hint">Lay out the page, print it with registration marks, and your Silhouette cuts it over USB. No Silhouette Studio needed.</p>
+          <a class="btn pri" href="/sheets/{{.Sheet.ID}}/cut">Lay out and cut <svg class="btn-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+          <p class="print-facts">Chrome or Edge on a computer<br>Cameo 4 and 5, Portrait 3 and 4</p>
+        </div>
+      </div>
+      <div class="test-strip">
+        {{template "testGridIcon"}}
+        <div>
+          <p class="test-strip-title">New sticker paper?</p>
+          <p class="hint">A test sheet finds the force and depth that kiss-cut it, and saves them as a preset.</p>
+        </div>
+        <a class="btn sec" href="/test-sheet">Print a test sheet</a>
+      </div>
+      <details class="print-studio">
+        <summary>Use Silhouette Studio instead</summary>
+        <div class="print-studio-body">
+          <div class="export-links">
+            <a class="btn sec" data-export="png" href="#">{{block "savePNG" .}}Save PNG…{{end}}</a>
+            <a class="btn sec" data-export="svg" href="#">{{block "saveSVG" .}}Save SVG with cut lines…{{end}}</a>
+          </div>
+          <ol>
+            <li>In <strong>Page Setup</strong>, pick Letter or A4 and turn on <strong>Registration Marks</strong>. Turn on <strong>Print Bleed</strong> too if stickers have an outline or a background color.</li>
+            <li>Open the PNG. Studio traces each cut line; if it doesn't, use <strong>Trace</strong>, then <strong>Trace Outer Edge</strong>.</li>
+            <li>In <strong>Transform</strong>, set the size to <strong data-fill="size_in"></strong> and the position to <strong>{{.InsetIn}}</strong> from the left and top. Print, then cut.</li>
+          </ol>
+          <p class="hint">Stickers in the corners Studio shades for its marks may not cut. The SVG keeps artwork and cut lines on separate layers, for Designer Edition and Inkscape.</p>
+        </div>
+      </details>
+    </div>
+
+    <div class="export-steps" id="steps-cricut" role="tabpanel" data-brand="cricut" hidden>
+      <div class="print-download">
+        <div>
+          <h3>One PNG for Design Space</h3>
+          <p class="print-summary"><span data-fill="size_in"></span> · 300 DPI · cut lines built in</p>
+        </div>
+        <a class="btn pri" data-export="png" href="#"><svg class="btn-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>{{template "savePNG" .}}</a>
+      </div>
+      <h3 class="print-then">Then, in Cricut Design Space</h3>
+      <ol class="print-num">
+        <li>Choose <strong>Upload</strong>, then <strong>Upload Image</strong>, and pick the PNG. Don't remove anything: choose <strong>Apply &amp; Continue</strong>, then <strong>Flat Graphic</strong>.</li>
+        <li>
+          <span class="copy-row">With proportions locked, set its width to <span class="copy-value"><span data-fill="width_in"></span><button class="copy-btn" type="button" data-copy="width_in">Copy</button></span></span>
+          <span class="hint">Design Space doesn't always read the size saved in the file.</span>
+        </li>
+        <li>Choose <strong>Make It</strong>. Leave <strong>Add Bleed</strong> on, print on Letter or A4 sticker paper, then load it and cut.</li>
+      </ol>
+      <p class="print-cross">Have a Silhouette too? It cuts this sheet straight from the browser. <button class="link-btn" type="button" data-show-brand="silhouette">Show me</button></p>
+    </div>
+
+    <p class="print-fits">This sheet fits {{range $i, $c := .Cutters}}{{if $i}} and {{end}}a {{$c.Name}}{{end}}, on Letter or A4.</p>
+  </div>
+</dialog>
+{{end}}
+<script type="application/json" id="builder-data">{{.DataJSON}}</script>
+{{end}}
+<script defer src="{{static "js/builder.js"}}"></script>
+{{end}}

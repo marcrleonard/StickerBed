@@ -1,0 +1,29 @@
+{{/* card renders one designs.Design in a grid. Under its title,
+     cardAbout says what's worth knowing at a glance; an extension can say
+     more. */}}
+{{define "card"}}
+<article class="card">
+  <a class="thumb" href="{{designURL .ID}}" aria-label="{{.Title}}">
+    {{if .ThumbnailKey}}<img src="{{thumbURL .}}" alt="{{.Title}}" loading="lazy">{{else}}<span class="thumb-wait">{{if eq .Status "failed"}}Couldn't process{{else}}Processing…{{end}}</span>{{end}}
+  </a>
+  <div class="info">
+    <h3><a href="{{designURL .ID}}">{{.Title}}</a></h3>
+    {{block "cardAbout" .}}
+    {{if ne .Status "ready"}}
+    <div class="badges">
+      {{if eq .Status "processing"}}<span class="badge muted-badge">Processing</span>{{end}}
+      {{if eq .Status "failed"}}<span class="badge warn-badge">Failed</span>{{end}}
+    </div>
+    {{end}}
+    {{end}}
+  </div>
+</article>
+{{end}}
+
+{{/* chips takes the result of the chipNav func. */}}
+{{define "chips"}}
+<nav class="chips" aria-label="Categories">
+  <a href="{{.Link.WithCategory ""}}"{{if not .Current}} aria-current="page"{{end}}>All</a>
+  {{range .Categories}}<a href="{{$.Link.WithCategory .Slug}}"{{if eq .Slug $.Current}} aria-current="page"{{end}}>{{.Name}}</a>{{end}}
+</nav>
+{{end}}

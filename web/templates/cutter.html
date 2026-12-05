@@ -1,0 +1,89 @@
+{{define "content"}}
+<section class="panel lab">
+  <h1>Cutter test</h1>
+  <p class="muted">An experiment: talk to a Silhouette cutter from this page over USB, without Silhouette Studio. It needs Chrome or Edge on a computer, with the cutter plugged in by USB and switched on, and Silhouette Studio closed.</p>
+  <p class="notice" id="lab-unsupported" hidden>This browser can't talk to USB devices. Use Chrome or Edge on a computer.</p>
+
+  <h2>1. Connect</h2>
+  <p class="hint">Asks the cutter who it is. Nothing moves.</p>
+  <div class="lab-row">
+    <button class="btn pri" id="lab-connect" type="button">Connect to cutter</button>
+    <button class="btn sec" id="lab-status" type="button" disabled>Ask for status again</button>
+  </div>
+  <dl class="lab-facts" id="lab-facts" hidden>
+    <dt>Device</dt><dd id="fact-device"></dd>
+    <dt>Firmware</dt><dd id="fact-firmware"></dd>
+    <dt>Status</dt><dd id="fact-status"></dd>
+    <dt>Tools</dt><dd id="fact-tools"></dd>
+  </dl>
+
+  <h2>2. Cut a test square</h2>
+  <p class="hint">Cuts one small square on scrap paper. Load the paper first (on a mat or without one, as chosen below) and make sure the area is clear. If anything looks wrong, press the cutter's pause button or switch it off: this page can't stop a cut once it's sent.</p>
+  <div class="form lab-form">
+    <div class="field">
+      <label for="lab-mat">Loaded on</label>
+      <select id="lab-mat">
+        <option value="1">A 12 × 12 in cutting mat</option>
+        <option value="9">A 24 × 24 in cutting mat</option>
+        <option value="0">No mat (Cameo 4 Pro limits)</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="lab-tool">Tool in holder 1</label>
+      <select id="lab-tool">
+        <option value="blade">Blade</option>
+        <option value="pen">Pen (draws the square instead of cutting it)</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="lab-force">Force (1 to 33)</label>
+      <input type="number" id="lab-force" min="1" max="33" value="5">
+    </div>
+    <div class="field">
+      <label for="lab-speed">Speed (1 to 30)</label>
+      <input type="number" id="lab-speed" min="1" max="30" value="5">
+    </div>
+    <div class="field">
+      <label for="lab-depth">AutoBlade depth (0 to 10)</label>
+      <input type="number" id="lab-depth" min="0" max="10" value="1">
+      <p class="hint">Only sent if the cutter reports an AutoBlade in holder 1. It taps the blade to set it.</p>
+    </div>
+    <div class="field">
+      <label for="lab-size">Square size, mm</label>
+      <input type="number" id="lab-size" min="5" max="100" value="20">
+    </div>
+    <div class="field">
+      <label for="lab-inset">Distance from the left and top, mm</label>
+      <input type="number" id="lab-inset" min="5" max="150" value="30">
+    </div>
+  </div>
+  <label class="check"><input type="checkbox" id="lab-ready"> Paper is loaded and the cutter is clear</label>
+  <div class="lab-row">
+    <button class="btn pri" id="lab-cut" type="button" disabled>Cut the square</button>
+  </div>
+
+  <h2>3. Print, then cut around the print</h2>
+  <p class="hint">Prints a letter-size test page with registration marks and two colored shapes, then has the cutter find the marks and cut around the shapes. Uses the settings above.</p>
+  <ol class="lab-steps">
+    <li>Print the test page on plain letter paper. In the print dialog, set <strong>Scale</strong> to 100 (or Default), <strong>Margins</strong> to None, and turn off "Fit to page" if your printer offers it.</li>
+    <li>Measure the line marked 100 mm with a ruler. If it isn't 100 mm, the print was scaled and the cut will miss.</li>
+    <li>Stick the page in the top-left corner of the mat, the right way up, with the black square at the top left, and load the mat.</li>
+  </ol>
+  <div class="lab-row">
+    <button class="btn sec" id="lab-print" type="button">Print the test page</button>
+  </div>
+  <label class="check"><input type="checkbox" id="lab-print-ready"> The printed page is loaded and the cutter is clear</label>
+  <div class="lab-row">
+    <button class="btn pri" id="lab-print-cut" type="button" disabled>Find the marks and cut</button>
+  </div>
+
+  <h2>Log</h2>
+  <p class="hint">Everything sent to the cutter and everything it answered. Copy this when something goes wrong.</p>
+  <div class="lab-row"><button class="btn sec" id="lab-copy" type="button">Copy log</button></div>
+  <pre class="lab-log" id="lab-log" aria-live="polite"></pre>
+</section>
+{{/* Only this shows when the page is printed. cutter.js draws it. */}}
+<div class="print-sheet letter" id="print-sheet"></div>
+<script defer src="{{static "js/silhouette.js"}}"></script>
+<script defer src="{{static "js/cutter.js"}}"></script>
+{{end}}

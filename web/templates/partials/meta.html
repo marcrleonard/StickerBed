@@ -1,0 +1,8 @@
+{{/* meta is what a page says about itself in its head. The core's pages
+     are one person's own, so they ask search engines to leave them out;
+     an extension that puts pages on the web replaces this. */}}
+{{define "meta"}}
+<meta name="robots" content="noindex">
+{{with .Meta.Preload}}<link rel="preload" as="image" href="{{.}}">
+{{end -}}
+{{end}}

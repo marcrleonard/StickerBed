@@ -1,0 +1,120 @@
+{{define "content"}}
+{{with .Data.Design}}
+<nav class="crumb" aria-label="Breadcrumb">
+  <a href="/designs">Stickers</a> /
+  {{with .Categories}}{{with index . 0}}<a href="/designs?category={{.Slug}}">{{.Name}}</a> / {{end}}{{end}}
+  <span aria-current="page">{{.Title}}</span>
+</nav>
+
+{{/* The cut line preview's state lives on the whole layout, so the Add to
+     sheet form beside it can send the offset being previewed. */}}
+<div class="layout"{{if .CutlinesKey}} x-data="cutPreview" data-src="{{cutlinesURL .}}" data-offset="{{.CutOffset}}" data-shape="{{.CutPreset}}" data-radius="{{.Radius}}" data-w="{{.DefaultWidthMM}}" data-h="{{.DefaultHeightMM}}"{{if $.Data.IsOwner}} data-save="{{designURL .ID}}/cut-offset" data-save-shape="{{designURL .ID}}/cut-shape"{{end}}{{end}}>
+  <section class="stage" aria-label="Design preview">
+    <div class="canvas">
+      {{if and .ThumbnailKey .CutlinesKey}}
+      <svg class="cut-svg" viewBox="{{cutViewBox .DefaultWidthMM .DefaultHeightMM}}" role="img" aria-label="{{.Title}}">
+        <image href="{{thumbURL .}}" x="0" y="0" width="{{.DefaultWidthMM}}" height="{{.DefaultHeightMM}}"></image>
+        <path class="cut-path" d="" :d="path" x-show="show" x-cloak></path>
+      </svg>
+      {{else if .ThumbnailKey}}
+      <img class="preview" src="{{thumbURL .}}" alt="{{.Title}}">
+      {{else if eq .Status "failed"}}
+      <p class="stage-note">This sticker couldn't be processed.</p>
+      {{else}}
+      <img class="preview pending-picture" src="/media/designs/{{.ID}}/pending" alt="">
+      <p class="pending-busy" role="status" x-data="statusPoll" data-url="{{designURL .ID}}/status"><span class="spinner"></span>Preparing your sticker…<small>This page updates when it's ready.</small></p>
+      {{end}}
+    </div>
+    {{/* Each line of the tools has a fixed place, so text that changes as
+         the slider moves (the size, the save status) can't resize it. */}}
+    <div class="tools">
+      {{if .CutlinesKey}}
+      <div class="tool-row">
+        <label class="switch"><input type="checkbox" x-model="show"> Show cut line</label>
+        <label class="offset" x-show="show" x-cloak>Offset
+          <input type="range" min="0" max="5" step="0.5" x-model.number="offset" aria-describedby="offset-value">
+          <output id="offset-value" x-text="offsetLabel">{{printf "%.1f" .CutOffset}} mm</output>
+        </label>
+        <label class="shape" x-show="show" x-cloak>Shape
+          <select x-model="shape">
+            <option value="">{{if eq .CutShape "rectangle"}}Rounded rectangle{{else}}Follows the artwork{{end}}</option>
+            <option value="circle">Circle</option>
+            <option value="square">Square</option>
+            {{if ne .CutShape "rectangle"}}<option value="rectangle">Rectangle</option>{{end}}
+          </select>
+        </label>
+      </div>
+      <p class="tool-note" role="status" aria-live="polite" x-show="show" x-cloak{{if $.Data.IsOwner}} x-text="saveNote">This cut line is saved with the sticker.{{else}}>Preview only. Add it to a sheet to set your own cut line.{{end}}</p>
+      {{end}}
+      <div class="tool-row dims">
+        <span{{if .CutlinesKey}} x-show="hidden"{{end}}>{{if .WidthPx}}{{mm .DefaultWidthMM}} × {{mm .DefaultHeightMM}} mm at default size · {{end}}{{formatName .Format}}</span>
+        {{if .CutlinesKey}}<span x-show="show" x-cloak x-text="sizeLabel"></span>{{end}}
+        {{if and (eq .Status "ready") (not .CutlinesKey)}}<span>{{if eq .CutShape "rectangle"}}Cut: rounded rectangle (no transparent background){{else}}Cut: follows the artwork{{end}}</span>{{end}}
+      </div>
+    </div>
+  </section>
+
+  <aside>
+    <h1 class="design-title">{{.Title}}</h1>
+    {{/* The blocks below take the page, so an extension's versions can
+         use its own data (.Ext). */}}
+    {{block "designAbout" $}}<p class="muted">Uploaded {{shortDate .Data.Design.CreatedAt}}</p>{{end}}
+
+    {{if eq .Status "ready"}}
+    {{block "designUse" $}}
+    {{with .Data.Design}}
+    <div class="box">
+      {{/* Putting the sticker on a sheet is the point; a copy of the file
+           is a quiet second action, saved with the window's Save dialog
+           (or the browser's download). */}}
+      {{template "addToSheet" $}}
+      <form class="download save-copy" method="post" action="{{designURL .ID}}/download">
+        {{if gt (len .Formats) 1}}
+        <label class="sr-only" for="save-format">Format</label>
+        <select id="save-format" name="format">{{range .Formats}}<option value="{{.}}">{{formatName .}}</option>{{end}}</select>
+        {{else}}
+        <input type="hidden" name="format" value="{{index .Formats 0}}">
+        {{end}}
+        <button class="btn sec block" type="submit">Save a copy…</button>
+      </form>
+    </div>
+    {{end}}
+    {{end}}
+    {{end}}
+
+    {{if $.Data.IsOwner}}
+    <div class="box">
+      {{block "designOwnerNote" $}}{{if eq .Data.Design.Status "failed"}}<p class="box-title">This sticker couldn't be processed.</p>{{end}}{{end}}
+      {{if eq .Status "failed"}}<p class="alert" role="alert">{{.StatusMessage}}</p>{{end}}
+      <a class="btn sec block" href="{{designURL .ID}}/edit">Edit details</a>
+      {{block "designOwnerTools" $}}{{end}}
+      <form method="post" action="{{designURL .ID}}/delete" x-data="confirmSubmit" data-message="Delete “{{.Title}}”? This can't be undone." @submit="check">
+        <button class="btn sec block danger" type="submit">Delete sticker</button>
+      </form>
+    </div>
+    {{end}}
+
+    {{with .Description}}<p class="desc">{{.}}</p>{{end}}
+    {{if .Tags}}<div class="tags">{{range .Tags}}<a href="/designs?q={{.}}">{{.}}</a>{{end}}</div>{{end}}
+  </aside>
+</div>
+
+{{block "designMore" $}}{{end}}
+{{end}}
+{{end}}
+
+{{/* addToSheet puts the design on one of the viewer's sheets, or a new
+     one, with the cut line being previewed. It takes the design page. */}}
+{{define "addToSheet"}}
+{{with .Data.Design}}
+<form class="add-to-sheet" method="post" action="{{designURL .ID}}/add-to-sheet">
+  <label class="sr-only" for="add-sheet">Sheet</label>
+  <select id="add-sheet" name="sheet">
+    {{range $.Data.Sheets}}<option value="{{.ID}}">{{.Name}}</option>{{end}}
+    <option value="new">New sheet</option>
+  </select>
+  {{if .CutlinesKey}}<input type="hidden" name="offset_mm" :value="chosenOffset"><input type="hidden" name="cut_shape" :value="chosenShape">{{end}}
+  <button class="btn pri block" type="submit">Add to sheet</button>
+</form>
+{{end}}
+{{end}}

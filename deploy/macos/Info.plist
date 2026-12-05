@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>CFBundleName</key>
+  <string>Stickerbed</string>
+  <key>CFBundleDisplayName</key>
+  <string>Stickerbed</string>
+  <key>CFBundleIdentifier</key>
+  <string>com.stickerbed.desktop</string>
+  <key>CFBundleExecutable</key>
+  <string>Stickerbed</string>
+  <key>CFBundleIconFile</key>
+  <string>Stickerbed</string>
+  <key>CFBundlePackageType</key>
+  <string>APPL</string>
+  <key>CFBundleShortVersionString</key>
+  <string>@VERSION@</string>
+  <key>CFBundleVersion</key>
+  <string>@VERSION@</string>
+  <!-- The macOS the app was built on: its bundled Homebrew libraries need it. -->
+  <key>LSMinimumSystemVersion</key>
+  <string>@MACOS_MIN@</string>
+  <!-- The window loads the app's own site on http://localhost. -->
+  <key>NSAppTransportSecurity</key>
+  <dict>
+    <key>NSAllowsLocalNetworking</key>
+    <true/>
+  </dict>
+  <key>NSHighResolutionCapable</key>
+  <true/>
+</dict>
+</plist>

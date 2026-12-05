@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <style>
+    .cut { stroke: #16233A }
+    @media (prefers-color-scheme: dark) { .cut { stroke: #E8EEF3 } }
+  </style>
+  <path class="cut" fill="none" stroke-width="3" stroke-dasharray="6 4.2" stroke-linecap="round" d="M32 5a27 27 0 0 1 0 54H18A13 13 0 0 1 5 46V32A27 27 0 0 1 32 5z"/>
+  <path fill="#FF5A4F" stroke="#fff" stroke-width="4" d="M32 14a18 18 0 0 1 0 36H20a6 6 0 0 1-6-6V32a18 18 0 0 1 18-18z"/>
+</svg>

@@ -1,0 +1,24 @@
+{{define "content"}}
+<section class="panel wide-panel">
+  <h1>Settings</h1>
+  {{if .Data.Saved}}<p class="notice" role="status">Settings saved.</p>{{end}}
+  {{block "settingsFirst" .}}{{end}}
+
+  <h2 class="section-title">Sheet default</h2>
+  <form class="form" method="post" action="/settings">
+    <div class="field">
+      <label for="offset">Cut line offset for new sheets</label>
+      <select id="offset" name="offset">
+        <option value="">No default (2 mm)</option>
+        {{range .Data.Offsets}}{{$v := printf "%.1f" .}}<option value="{{$v}}"{{if eq $v $.Data.Offset}} selected{{end}}>{{mm .}} mm</option>{{end}}
+      </select>
+    </div>
+    <button class="btn pri" type="submit">Save settings</button>
+  </form>
+
+  <h2 class="section-title">Cutting</h2>
+  <p class="muted"><a class="text-link" href="/test-sheet">Test sheets and saved materials</a>: find the force and depth that kiss-cut or cut through your sticker paper on a Silhouette.</p>
+
+  {{block "settingsLast" .}}{{end}}
+</section>
+{{end}}

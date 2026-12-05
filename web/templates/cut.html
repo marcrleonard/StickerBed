@@ -1,0 +1,118 @@
+{{define "content"}}
+{{with .Data}}
+<div class="cutpage">
+  <div class="cut-top">
+    <a class="cut-back" href="/sheets/{{.Sheet.ID}}"><span aria-hidden="true">←</span> {{.Sheet.Name}}</a>
+    <h1>Print and cut on a Silhouette</h1>
+    <span class="cut-device" id="cut-device"><i aria-hidden="true"></i><span id="cut-device-name">No cutter connected</span></span>
+  </div>
+  <div class="cut-body">
+    <section class="cut-stage" aria-label="The page as it prints">
+      <div class="cut-stage-top">
+        <p class="fit-status" id="cut-status" role="status" aria-live="polite">Preparing the sheet…</p>
+        <label class="switch"><input type="checkbox" id="cut-view-mat" checked> Show the mat</label>
+      </div>
+      <svg id="cut-preview" class="cut-preview" role="img" aria-label="The printed page, with registration marks, the sheets and their cut lines. Drag a sheet to move it."></svg>
+    </section>
+
+    <aside class="cut-panel" aria-label="Print and cut">
+      {{/* Shown by cut.js to people with no saved materials, until hidden. */}}
+      <div class="test-nudge" id="test-nudge" hidden>
+        {{template "testGridIcon"}}
+        <div>
+          <p class="test-strip-title">First time cutting this paper?</p>
+          <p>A test sheet finds the force and depth that kiss-cut it, on half a page. Best done before you print your sheet.</p>
+          <div class="test-nudge-actions">
+            <a class="btn sec" href="/test-sheet">Print a test sheet</a>
+            <button class="link-btn" type="button" id="test-nudge-hide">Not now</button>
+          </div>
+        </div>
+      </div>
+      <p class="notice" id="cut-unsupported" hidden>This browser can't reach USB devices, so it can print the page but not cut it. Use Chrome or Edge on a computer.</p>
+      <ol class="cut-steps">
+        <li class="cut-step" id="step-page">
+          <h2><span class="num">1</span>Lay out the page</h2>
+          <div class="cut-row">
+            <select id="cut-paper" aria-label="Paper"></select>
+            <select id="cut-orientation" aria-label="Which way up">
+              <option value="portrait">Portrait</option>
+              <option value="landscape">Landscape</option>
+            </select>
+          </div>
+          <ul class="lay-list" id="lay-list" aria-label="Sheets on the page"></ul>
+          <div class="cut-row">
+            <select id="lay-sheet" aria-label="Sheet to add"></select>
+            <button class="btn sec" id="lay-add" type="button">Add</button>
+          </div>
+          <div class="cut-row">
+            <button class="btn sec" id="lay-arrange" type="button">Arrange automatically</button>
+            <button class="btn sec" id="lay-fit" type="button">Scale to fit</button>
+          </div>
+          <p class="hint" id="lay-scale-hint"></p>
+          <p class="hint">Drag a sheet to move it, or select it and use the arrow keys. Keep cut lines out of the shaded corners: the cutter reads its marks there.</p>
+        </li>
+        <li class="cut-step" id="step-print">
+          <h2><span class="num">2</span>Print</h2>
+          <button class="btn sec" id="cut-print" type="button" disabled>Print</button>
+          <p class="hint">{{if $.InWindow}}Opens the page in Preview. Print it at 100% (Actual Size), on the same paper and way up as above.{{else}}Scale 100%, margins none, and the same paper and way up as above.{{end}}</p>
+        </li>
+        <li class="cut-step" id="step-load">
+          <h2><span class="num">3</span>Load</h2>
+          <p class="hint">Page on the mat's top-left corner, black square at the top left. Load the mat.</p>
+        </li>
+        <li class="cut-step" id="step-connect">
+          <h2><span class="num">4</span>Connect</h2>
+          <div class="cut-row">
+            <button class="btn sec" id="cut-connect" type="button">Connect cutter</button>
+            <span class="hint" id="cut-tool"></span>
+          </div>
+          <p class="hint">USB, with Silhouette Studio closed.</p>
+        </li>
+        <li class="cut-step" id="step-settings">
+          <h2><span class="num">5</span>Settings</h2>
+          <div class="cut-fields">
+            <label for="cut-mat">Mat</label>
+            <select id="cut-mat"></select>
+            <label for="cut-material">Preset</label>
+            <select id="cut-material"></select>
+          </div>
+          {{/* cut.js shows whichever fits the numbers below. */}}
+          <p class="preset-note" id="cut-tested" hidden><span class="pill tested">Tested</span> From your test sheet. <a class="text-link" href="/cut/test">Test another paper</a></p>
+          <p class="preset-note" id="cut-untested" hidden><span class="pill untested">Untested</span> A starting guess, not tried on your paper. <a class="text-link" href="/test-sheet">Find yours</a></p>
+          <p class="preset-note" id="cut-changed" hidden>Changed by hand from the preset.</p>
+          <div class="cut-dials">
+            <label>Force<input type="number" id="cut-force" min="1" max="33"></label>
+            <label>Speed<input type="number" id="cut-speed" min="1" max="30"></label>
+            <label>Depth<input type="number" id="cut-depth" min="0" max="10"></label>
+            <label>Passes<input type="number" id="cut-passes" min="1" max="3"></label>
+          </div>
+          <details class="cut-more">
+            <summary>Fine-tune position</summary>
+            <div class="cut-dials">
+              <label>Right, mm<input type="number" id="cut-nudge-x" min="-5" max="5" step="0.1"></label>
+              <label>Down, mm<input type="number" id="cut-nudge-y" min="-5" max="5" step="0.1"></label>
+            </div>
+            <p class="hint">Shifts every cut. Negative moves left or up.</p>
+          </details>
+        </li>
+      </ol>
+      <div class="cut-go">
+        <div class="cut-progress" id="cut-progress" hidden><div id="cut-bar"></div></div>
+        <button class="btn pri block" id="cut-start" type="button" disabled>Cut</button>
+        <button class="btn sec block" id="cut-stop" type="button" hidden>Stop</button>
+      </div>
+      <details class="cut-log-box">
+        <summary>Log</summary>
+        <button class="btn sec" id="cut-copy" type="button">Copy</button>
+        <pre class="lab-log" id="cut-log"></pre>
+      </details>
+    </aside>
+  </div>
+</div>
+{{/* Only this shows when the page is printed. */}}
+<div class="print-sheet" id="print-sheet"></div>
+<script type="application/json" id="cut-data">{{.DataJSON}}</script>
+<script defer src="{{static "js/silhouette.js"}}"></script>
+<script defer src="{{static "js/cut.js"}}"></script>
+{{end}}
+{{end}}

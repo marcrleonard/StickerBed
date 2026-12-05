@@ -1,0 +1,81 @@
+{{define "content"}}
+{{with .Data}}
+<section class="desk-page">
+  <div class="desk-head">
+    <div>
+      <h1 class="page-title">Test sheets</h1>
+      <p class="muted">Every paper cuts differently. A test sheet cuts a grid of squares at different forces and depths; the cleanest one becomes a preset for that paper.</p>
+    </div>
+    <a class="btn pri" href="/cut/test">New test sheet</a>
+  </div>
+  <h2 class="desk-sub">Your materials</h2>
+  {{template "materialGrid" .}}
+  <ol class="desk-steps">
+    <li><b>Print</b> on the paper you're testing, at 100%. A test uses half a page.</li>
+    <li><b>Cut</b> it: each square gets its own force and depth, lightest at the top left.</li>
+    <li><b>Peel and pick</b> the lightest square that peels cleanly, and save it.</li>
+  </ol>
+  {{template "cutKinds"}}
+</section>
+{{end}}
+{{end}}
+
+{{/* materialGrid is the person's saved materials, or a note that there are none. */}}
+{{define "materialGrid"}}
+  {{if .Materials}}
+  <div class="material-grid">
+    {{range .Materials}}
+    <article class="material">
+      <h3>{{.Name}}</h3>
+      <dl>
+        <dt>Kiss cut</dt><dd>{{with .Kiss}}{{template "cutNumbers" .}}{{else}}Not tested · <a class="text-link" href="/cut/test">Test it</a>{{end}}</dd>
+        <dt>Through cut</dt><dd>{{with .Through}}{{template "cutNumbers" .}}{{else}}Not tested · <a class="text-link" href="/cut/test">Test it</a>{{end}}</dd>
+      </dl>
+    </article>
+    {{end}}
+    <a class="material-add" href="/cut/test">
+      <span class="plus" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></span>
+      <strong>Test another paper</strong>
+      <span class="muted">Vinyl, glossy or holographic: each needs its own numbers.</span>
+    </a>
+  </div>
+  {{else}}
+  <div class="empty">
+    <p class="empty-title">None saved yet.</p>
+    <p>The square that works on your first test sheet shows up here, and as a preset when you cut a sheet.</p>
+  </div>
+  {{end}}
+{{end}}
+
+{{/* cutKinds explains kiss cuts and through cuts. */}}
+{{define "cutKinds"}}
+<section class="kinds" aria-labelledby="kinds-title">
+  <div class="section-head">
+    <h2 id="kinds-title">Kiss cut or through cut?</h2>
+    <p class="muted">Save one of each per paper. Most sticker sheets want a kiss cut.</p>
+  </div>
+  <div class="kinds-grid">
+    <div class="kind">
+      <svg viewBox="0 0 150 80" role="img" aria-label="Cross-section: the blade cuts through the sticker layer only, leaving the backing whole">
+        <rect y="22" width="150" height="14" fill="#FFC83D"/><rect y="36" width="150" height="3" fill="#BFC9C5"/><rect y="39" width="150" height="14" fill="#C9D3CF"/><rect y="58" width="150" height="10" fill="#9FB3C4"/>
+        <rect x="73" y="22" width="4" height="17" fill="#fff"/>
+        <path d="M68 2h14l-7 37z" fill="#0F8A7B"/>
+        <text x="148" y="16" text-anchor="end" font-size="9" fill="currentColor">sticker</text><text x="148" y="78" text-anchor="end" font-size="9" fill="currentColor">mat</text>
+      </svg>
+      <div><h3>Kiss cut</h3><p class="muted">Through the sticker, not the backing. Stickers peel off a whole sheet.</p></div>
+    </div>
+    <div class="kind">
+      <svg viewBox="0 0 150 80" role="img" aria-label="Cross-section: the blade cuts through the sticker and the backing">
+        <rect y="22" width="150" height="14" fill="#FFC83D"/><rect y="36" width="150" height="3" fill="#BFC9C5"/><rect y="39" width="150" height="14" fill="#C9D3CF"/><rect y="58" width="150" height="10" fill="#9FB3C4"/>
+        <rect x="73" y="22" width="4" height="31" fill="#fff"/>
+        <path d="M68 2h14l-7 52z" fill="#D23B2B"/>
+        <text x="148" y="16" text-anchor="end" font-size="9" fill="currentColor">sticker</text><text x="148" y="78" text-anchor="end" font-size="9" fill="currentColor">mat</text>
+      </svg>
+      <div><h3>Through cut</h3><p class="muted">Sticker and backing together, for single die-cut stickers.</p></div>
+    </div>
+  </div>
+</section>
+{{end}}
+
+{{/* cutNumbers is a saved cut's settings, as typed into the cutting page. */}}
+{{define "cutNumbers"}}<span class="cut-numbers">force {{.Force}} · speed {{.Speed}} · depth {{.Depth}} · {{.Passes}} {{if eq .Passes 1}}pass{{else}}passes{{end}}</span>{{end}}

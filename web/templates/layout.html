@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>{{if .Title}}{{.Title}}{{else}}{{template "brand" .}}{{end}}</title>
+{{template "meta" .}}
+{{if .Desktop}}<meta name="sb-desktop" content="{{if .InWindow}}window{{else}}browser{{end}}" data-cutter="{{if .NativeCutter}}usb{{end}}">{{end}}
+<link rel="icon" href="{{static "img/favicon.svg"}}" type="image/svg+xml">
+<link rel="icon" href="{{static "img/favicon-32.png"}}" type="image/png" sizes="32x32">
+<script src="{{static "js/theme.js"}}"></script>
+<link rel="stylesheet" href="{{static "css/app.css"}}">
+<script defer src="{{static "js/app.js"}}"></script>
+{{if .Desktop}}<script defer src="{{static "js/desktop.js"}}"></script>{{end}}
+<script defer src="{{static "js/alpine-csp.min.js"}}"></script>
+</head>
+<body class="desktop{{if .InWindow}} in-window{{end}}">
+{{template "sidebar" .}}
+<div class="wrap">
+{{if .ToolsMissing}}
+<div class="view-as-bar" role="alert">
+  <span>Stickerbed can't prepare uploads or sheets until ImageMagick is installed ({{.ToolsMissing}}). On a Mac, install it with Homebrew: <code>brew install imagemagick</code>, then quit and reopen Stickerbed.</span>
+</div>
+{{end}}
+<main>
+{{template "content" .}}
+</main>
+</div>
+{{if .Desktop}}<div class="drop-veil" id="drop-veil" hidden><p>Drop to make a sticker</p></div>{{end}}
+</body>
+</html>

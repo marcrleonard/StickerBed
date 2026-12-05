@@ -1,0 +1,64 @@
+{{define "content"}}
+{{if and (not .Data.Designs) (not .Data.Link.Query) (not .Data.Link.Category) (le .Data.Link.Page 1)}}
+<section class="welcome">
+  <div class="welcome-head">
+    <h1>Welcome to Stickerbed</h1>
+    <p>Turn pictures into stickers with cut lines, lay them out on sheets, and print and cut them on your Silhouette. Everything stays on this computer.</p>
+  </div>
+  <div class="welcome-drop">
+    <strong>Drop a picture here to make your first sticker</strong>
+    <span>PNG, JPEG, HEIC or SVG. You can also paste one with ⌘V.</span>
+  </div>
+  <div class="welcome-steps">
+    <div class="welcome-step">
+      <b>01</b><h2>Make stickers</h2>
+      <p>With a transparent background, the cut line follows the artwork. Photos can have their background removed.</p>
+      <a class="btn pri" href="/upload">Upload a sticker</a>
+    </div>
+    <div class="welcome-step">
+      <b>02</b><h2>Build a sheet</h2>
+      <p>Arrange stickers on a sheet the size of your paper, with text and outlines if you like.</p>
+      <form method="post" action="/sheets"><button class="btn sec" type="submit">New sheet</button></form>
+    </div>
+    <div class="welcome-step">
+      <b>03</b><h2>Print and cut</h2>
+      <p>A test sheet finds the force and depth for your sticker paper. Then cut straight from here.</p>
+      <a class="btn sec" href="/test-sheet">Print a test sheet</a>
+    </div>
+  </div>
+</section>
+{{else}}
+<section class="browse">
+  <div class="browse-head">
+    <h1 class="page-title">{{.Data.Heading}}</h1>
+  </div>
+  <div class="browse-layout">
+  <aside class="filters" aria-label="Filters">
+    <h2 class="panel-label">Category</h2>
+    {{template "chips" (chipNav .Data.Categories .Data.Link)}}
+  </aside>
+  <div>
+  {{if .Data.Designs}}
+  <div class="grid">{{range .Data.Designs}}{{template "card" .}}{{end}}</div>
+  {{if or .Data.PrevURL .Data.NextURL}}
+  <nav class="pager" aria-label="Pages">
+    {{if .Data.PrevURL}}<a class="btn sec" href="{{.Data.PrevURL}}">Previous page</a>{{end}}
+    {{if .Data.NextURL}}<a class="btn sec" href="{{.Data.NextURL}}">Next page</a>{{end}}
+  </nav>
+  {{end}}
+  {{else}}
+  <div class="empty">
+    {{if .Data.Link.Query}}
+    <p class="empty-title">No stickers match “{{.Data.Link.Query}}”</p>
+    <p>Search looks at titles and tags. Try a shorter word, or <a class="text-link" href="{{.Data.Link.WithCategory ""}}">see them all</a>.</p>
+    {{else}}
+    <p class="empty-title">None of your stickers are in this category</p>
+    <p><a class="text-link" href="/upload">Upload a sticker</a>: a PNG, JPEG or SVG, or a photo with its background removed.</p>
+    {{end}}
+  </div>
+  {{end}}
+  </div>
+  </div>
+</section>
+{{end}}
+{{end}}
