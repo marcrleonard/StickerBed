@@ -13,7 +13,7 @@ package libusb
 
 /*
 #cgo CFLAGS: -I${SRCDIR} -fvisibility=hidden -Wno-deprecated-declarations
-#cgo darwin LDFLAGS: -framework IOKit -framework CoreFoundation -framework Security -lobjc
+#cgo darwin LDFLAGS: -framework IOKit -framework CoreFoundation -framework Security
 #cgo linux LDFLAGS: -lpthread
 
 #include <stdlib.h>

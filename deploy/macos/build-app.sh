@@ -22,7 +22,8 @@ need() { command -v "$1" >/dev/null || { echo "$1 not found: $2" >&2; exit 1; };
 need go "install Go from https://go.dev/dl"
 need clang "xcode-select --install"
 need codesign "xcode-select --install"
-MACOS_MIN=13.0
+# ONNX Runtime 1.32's library needs macOS 14.
+MACOS_MIN=14.0
 export MACOSX_DEPLOYMENT_TARGET="$MACOS_MIN"
 
 PG_VERSION=$(sed -n 's/^const PostgresVersion = "\(.*\)"$/\1/p' desktop/postgres.go)
