@@ -4,6 +4,15 @@ Make stickers with cut lines, lay them out on sheets, and print and cut them on 
 
 This is the open-source core of Stickerbed, licensed under the GNU Affero General Public License, version 3 (see `LICENSE`). The website at stickerbed.com is built on it.
 
+![A sticker sheet in the builder: twelve stickers, each with a dashed cut line around it](docs/screenshots/builder.png)
+
+| | |
+|---|---|
+| ![The sticker library, with category filters](docs/screenshots/stickers.png) | ![A sticker's page, showing its cut line with an offset slider](docs/screenshots/sticker.png) |
+| Your stickers, each with a cut line made automatically. | Every sticker's cut line, at any offset, following the artwork or a preset shape. |
+| ![The print and cut page: the sheet on Letter paper with registration marks, on the cutting mat](docs/screenshots/print-and-cut.png) | ![The sheet builder in dark mode](docs/screenshots/builder-dark.png) |
+| Print with registration marks, then cut on a Silhouette straight from the app. | Light and dark, following your system. |
+
 ## Desktop app
 
 Stickerbed runs as an app on your own computer: one person, no sign-in, nothing in the cloud. It starts its own Postgres, keeps uploads and exports in a folder, and serves the site on `localhost` only. It comes two ways, sharing everything else:
