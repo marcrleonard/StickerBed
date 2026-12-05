@@ -185,43 +185,6 @@ end run`
 	_ = exec.Command("osascript", "-e", script, title, message).Run()
 }
 
-// AddToolPaths makes ImageMagick findable (SVGs are drawn in process, by
-// svgrender). The Mac app
-// carries its own (Contents/Helpers, with their libraries and plugins
-// beside them; see deploy/macos), set up by BundledToolEnv. Otherwise
-// Homebrew's folders go on PATH, since an app opened from the Finder gets
-// a bare PATH without them.
-func AddToolPaths() {
-	var dirs []string
-	if contents := bundleContents(); contents != "" {
-		env := BundledToolEnv(contents)
-		for k, v := range env {
-			os.Setenv(k, v)
-		}
-		if _, ok := env["STICKERBED_TOOLS"]; ok {
-			dirs = append(dirs, filepath.Join(contents, "Helpers"))
-		}
-	}
-	if runtime.GOOS == "darwin" {
-		dirs = append(dirs, "/opt/homebrew/bin", "/usr/local/bin")
-	}
-	path := os.Getenv("PATH")
-	have := map[string]bool{}
-	for _, d := range filepath.SplitList(path) {
-		have[d] = true
-	}
-	var add []string
-	for _, d := range dirs {
-		if !have[d] {
-			add = append(add, d)
-			have[d] = true
-		}
-	}
-	if len(add) > 0 {
-		os.Setenv("PATH", strings.Join(append(add, path), string(filepath.ListSeparator)))
-	}
-}
-
 // bundleContents is the Mac app's Contents folder, or "" when the program
 // isn't running from Contents/MacOS.
 func bundleContents() string {
@@ -237,37 +200,6 @@ func bundleContents() string {
 		return ""
 	}
 	return filepath.Dir(dir)
-}
-
-// BundledToolEnv is the environment that points the ImageMagick bundled in
-// a Mac app (contents is its Contents folder) at its own files: its
-// settings, its format plugins and libheif's decoder plugins. Only what
-// the bundle has is set, and STICKERBED_TOOLS only when it has magick.
-func BundledToolEnv(contents string) map[string]string {
-	env := map[string]string{}
-	exists := func(parts ...string) (string, bool) {
-		p := filepath.Join(append([]string{contents}, parts...)...)
-		_, err := os.Stat(p)
-		return p, err == nil
-	}
-	if p, ok := exists("Helpers", "magick"); ok {
-		env["STICKERBED_TOOLS"] = filepath.Dir(p)
-	}
-	if p, ok := exists("Resources", "ImageMagick", "config"); ok {
-		env["MAGICK_CONFIGURE_PATH"] = p
-	}
-	// ImageMagick's modules sit in Resources, beside their .la files
-	// (see deploy/macos/build-app.sh).
-	if p, ok := exists("Resources", "ImageMagick", "coders"); ok {
-		env["MAGICK_CODER_MODULE_PATH"] = p
-	}
-	if p, ok := exists("Resources", "ImageMagick", "filters"); ok {
-		env["MAGICK_CODER_FILTER_PATH"] = p
-	}
-	if p, ok := exists("PlugIns", "libheif"); ok {
-		env["LIBHEIF_PLUGIN_PATH"] = p
-	}
-	return env
 }
 
 // ErrRunning means another copy of the app holds the data folder.

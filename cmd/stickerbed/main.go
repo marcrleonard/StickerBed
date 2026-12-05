@@ -2,8 +2,7 @@
 //
 //	stickerbed app                    run in its own window (app.go, tag wails; the default in the Mac app)
 //	stickerbed desktop [--no-browser] run in the browser (desktop.go)
-//	stickerbed tools-check            check the image tools the app would use (tools.go)
-//	stickerbed tools-env              print the environment the image tools run with (tools.go)
+//	stickerbed tools-check            check that every kind of image work runs (tools.go)
 //	stickerbed svg-png <in> <out>     draw an SVG with the built-in renderer (tools.go)
 //	stickerbed migrate up|down|status run the database migrations (DATABASE_URL)
 package main
@@ -46,8 +45,6 @@ func run(args []string) error {
 		return runDesktop(args[1:])
 	case "tools-check":
 		return toolsCheck()
-	case "tools-env":
-		return toolsEnv()
 	case "svg-png":
 		return svgPNG(args[1:])
 	case "migrate":
@@ -63,6 +60,6 @@ func run(args []string) error {
 		defer stop()
 		return database.Migrate(ctx, cfg.DatabaseURL, sub, os.Stdout)
 	default:
-		return fmt.Errorf("unknown command %q (want app, desktop, tools-check, tools-env, svg-png or migrate)", args[0])
+		return fmt.Errorf("unknown command %q (want app, desktop, tools-check, svg-png or migrate)", args[0])
 	}
 }

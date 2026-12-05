@@ -3,6 +3,7 @@ package export
 import (
 	"bytes"
 	"context"
+	"encoding/binary"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -10,9 +11,7 @@ import (
 	"image/color"
 	"image/png"
 	"io"
-	"math"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"sync"
 	"testing"
@@ -32,9 +31,6 @@ func TestExportJob(t *testing.T) {
 	dbURL := os.Getenv("TEST_DATABASE_URL")
 	if dbURL == "" {
 		t.Skip("TEST_DATABASE_URL not set")
-	}
-	if err := processing.Available(); err != nil {
-		t.Skip(err)
 	}
 	ctx := context.Background()
 	pool, err := database.Open(ctx, dbURL)
@@ -156,20 +152,16 @@ func TestExportJob(t *testing.T) {
 	}
 	sheetPNG, _ := io.ReadAll(r)
 	r.Close()
-	cmd := exec.Command("magick", "png:-", "-format", "%w %h %x %[units] %[opaque]", "info:")
-	cmd.Stdin = bytes.NewReader(sheetPNG)
-	info, err := cmd.Output()
+	// 171.45 × 234.95 mm at 300 DPI, tagged 300 DPI (11811 pixels per
+	// meter), transparent around the stickers.
+	info, err := processing.Inspect(ctx, sheetPNG)
 	if err != nil {
 		t.Fatal(err)
 	}
-	// 171.45 × 234.95 mm at 300 DPI, tagged 300 DPI (118.11 px/cm), transparent around the stickers.
-	// ImageMagick versions print the density with different precision.
-	var w, h int
-	var density float64
-	var units, opaque string
-	if _, err := fmt.Sscanf(string(info), "%d %d %g %s %s", &w, &h, &density, &units, &opaque); err != nil ||
-		w != 2025 || h != 2775 || math.Abs(density-118.11) > 0.01 || units != "PixelsPerCentimeter" || opaque != "False" {
-		t.Errorf("sheet PNG = %q", info)
+	i := bytes.Index(sheetPNG, []byte("pHYs"))
+	if info.Width != 2025 || info.Height != 2775 || info.Opaque || i < 0 ||
+		binary.BigEndian.Uint32(sheetPNG[i+4:]) != 11811 || sheetPNG[i+12] != 1 {
+		t.Errorf("sheet PNG = %+v, tagged 300 DPI: %v", info, i >= 0)
 	}
 	decoded, err := png.Decode(bytes.NewReader(sheetPNG))
 	if err != nil {

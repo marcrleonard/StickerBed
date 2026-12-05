@@ -10,40 +10,24 @@ import (
 	"image/jpeg"
 	"image/png"
 	"os"
-	"os/exec"
-	"path/filepath"
-	"regexp"
 	"strconv"
-	"strings"
 	"time"
 
+	"github.com/gen2brain/h265/heic"
+
 	"github.com/marcrleonard/stickerbed/bgremove"
-	"github.com/marcrleonard/stickerbed/desktop"
 	"github.com/marcrleonard/stickerbed/processing"
 	"github.com/marcrleonard/stickerbed/svgrender"
 )
 
-// toolsCheck runs one of each kind of image work the way the desktop app
-// would: ImageMagick as it would set it up, and SVGs through svgrender
-// (in process), and says which worked. `make mac-app` runs it inside the finished app with Homebrew
-// out of reach, so an app that still leans on Homebrew fails the build.
+// toolsCheck runs one of each kind of image work and says which worked.
+// All of it is in process, so this checks the build itself: `make mac-app`
+// runs it inside the finished app, with a bare environment, so an app that
+// leans on a library outside itself fails the build.
 func toolsCheck() error {
-	desktop.AddToolPaths()
 	processing.SetWorkers(1)
 	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
 	defer cancel()
-
-	for _, tool := range []string{"magick"} {
-		p, err := exec.LookPath(tool)
-		if err != nil {
-			return fmt.Errorf("%s: not found", tool)
-		}
-		// Inside the Mac app, only its own copy counts.
-		if own := os.Getenv("STICKERBED_TOOLS"); own != "" && filepath.Dir(p) != own {
-			return fmt.Errorf("%s comes from %s, not from the app (%s)", tool, p, own)
-		}
-		fmt.Printf("%-13s %s\n", tool, p)
-	}
 
 	pngBytes, jpegBytes := samplePictures()
 	failed := 0
@@ -76,26 +60,12 @@ func toolsCheck() error {
 		}
 		return err
 	})
-	check("HEIC support (iPhone photos)", func() error {
-		out, err := exec.CommandContext(ctx, "magick", "-list", "format").Output()
-		if err != nil {
-			return err
+	check("HEIC photo to JPEG (iPhone photos)", func() error {
+		out, err := processing.HEICToJPEG(ctx, sampleHEIC(), 1000)
+		if err == nil && !bytes.HasPrefix(out, []byte("\xff\xd8\xff")) {
+			err = fmt.Errorf("not a JPEG")
 		}
-		// "  HEIC  rw+  High Efficiency…", or with a module column
-		// before the mode in newer versions: "  HEIC  HEIC  rw+  …".
-		mode := regexp.MustCompile(`^[r-][w-][+-]$`)
-		for _, line := range strings.Split(string(out), "\n") {
-			f := strings.Fields(line)
-			if len(f) < 2 || strings.TrimSuffix(f[0], "*") != "HEIC" {
-				continue
-			}
-			for _, field := range f[1:min(len(f), 3)] {
-				if mode.MatchString(field) && field[0] == 'r' {
-					return nil
-				}
-			}
-		}
-		return fmt.Errorf("ImageMagick can't read HEIC")
+		return err
 	})
 	check("background removal (ONNX Runtime)", func() error {
 		_, err := bgremove.Mask(make([]byte, bgremove.Size*bgremove.Size*3))
@@ -157,6 +127,18 @@ func samplePictures() (pngBytes, jpegBytes []byte) {
 	return p.Bytes(), j.Bytes()
 }
 
+// sampleHEIC makes a small HEIC photo with the same codec the uploads are
+// read with.
+func sampleHEIC() []byte {
+	img := image.NewNRGBA(image.Rect(0, 0, 64, 48))
+	for i := range img.Pix {
+		img.Pix[i] = 200
+	}
+	var b bytes.Buffer
+	_ = heic.Encode(&b, img)
+	return b.Bytes()
+}
+
 // svgPNG draws an SVG file as a size × size PNG (keeping its proportions),
 // with the same renderer as the site. The Mac app's icon is drawn with it.
 func svgPNG(args []string) error {
@@ -176,17 +158,4 @@ func svgPNG(args []string) error {
 		return err
 	}
 	return os.WriteFile(args[2], out, 0o644)
-}
-
-// toolsEnv prints the environment the app gives its bundled tools, for
-// the build script's library check.
-func toolsEnv() error {
-	desktop.AddToolPaths()
-	for _, k := range []string{"PATH", "MAGICK_CONFIGURE_PATH", "MAGICK_CODER_MODULE_PATH", "MAGICK_CODER_FILTER_PATH",
-		"LIBHEIF_PLUGIN_PATH"} {
-		if v, ok := os.LookupEnv(k); ok {
-			fmt.Printf("%s=%s\n", k, v)
-		}
-	}
-	return nil
 }

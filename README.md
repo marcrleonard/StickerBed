@@ -13,6 +13,26 @@ This is the open-source core of Stickerbed, licensed under the GNU Affero Genera
 | ![The print and cut page: the sheet on Letter paper with registration marks, on the cutting mat](docs/screenshots/print-and-cut.png) | ![The sheet builder in dark mode](docs/screenshots/builder-dark.png) |
 | Print with registration marks, then cut on a Silhouette straight from the app. | Light and dark, following your system. |
 
+## Which cutters it works with
+
+**Silhouette machines are supported natively.** Stickerbed prints the sheet with Silhouette's registration marks, then drives the cutter itself over USB: no Silhouette Studio and no file juggling. It speaks the cutter's own command language (GPGL), from the Mac app or from Chrome (WebUSB).
+
+**Cricut machines get everything ready; you cut in Design Space.** Cricut machines only accept encrypted commands from Cricut's own software, so no other app can drive one. Stickerbed exports a 300 DPI PNG sized to Cricut's Print Then Cut limit, with each sticker filled out to its cut line, and tells you the width to type in.
+
+| Machine | Print with marks | Cut from Stickerbed | Files for the machine's own software | Status |
+|---|:-:|:-:|:-:|---|
+| Silhouette Cameo 4 Pro | ✅ | ✅ | ✅ PNG, SVG | Tested |
+| Silhouette Cameo 4, Cameo 4 Plus | ✅ | ✅ | ✅ PNG, SVG | Should work (same commands), untested |
+| Silhouette Cameo 5, Cameo 5 Plus | ✅ | ✅ | ✅ PNG, SVG | Should work (same commands), untested |
+| Silhouette Cameo Pro MK-II | ✅ | ✅ | ✅ PNG, SVG | Should work (same commands), untested |
+| Silhouette Portrait 3, Portrait 4 | ✅ | ✅ | ✅ PNG, SVG | Should work (same commands), untested |
+| Silhouette Cameo 3 and older | ✅ | ❌ | ✅ PNG, SVG | Not yet: different setup commands; use Silhouette Studio |
+| Cricut Maker, Explore Air 2 and 3, Joy Xtra | ✅ by Design Space | ❌ | ✅ PNG | Files only: Cricut lets no other software cut |
+| G-code plotters, drag-knife cutters and lasers (GRBL or Marlin, through LightBurn, Inkscape and the like) | ⚠️ your own | ❌ | ✅ SVG, cut lines on their own layer | Untested: the SVG should import; lining the cut up with the print is up to your setup |
+| Other vinyl cutters with software that imports SVG | ⚠️ your own | ❌ | ✅ SVG | Untested |
+
+"Should work" models take the same commands as the tested Cameo 4 Pro: the app lets them cut and says they're untested. Any other machine is refused rather than sent commands it might misread. If you cut on one of the untested machines, an issue saying how it went is very welcome.
+
 ## Desktop app
 
 Stickerbed runs as an app on your own computer: one person, no sign-in, nothing in the cloud. It starts its own Postgres, keeps uploads and exports in a folder, and serves the site on `localhost` only. It comes two ways, sharing everything else:
@@ -85,7 +105,7 @@ To back up or move your stickers, quit the app and copy the whole data folder.
 
 ## Developing
 
-You need Go 1.26 or newer (older `go` commands download it themselves) and, for uploads, ImageMagick 7 (`magick`). On a Mac, `brew install imagemagick pkg-config libusb`.
+You need Go 1.26 or newer (older `go` commands download it themselves). Nothing else: image work (PNG, JPEG, WebP, iPhone HEIC photos, SVG) is all Go, in process.
 
 ```bash
 make desktop      # run the app in your browser, from source
@@ -105,7 +125,7 @@ Tests that need something that isn't there skip themselves. The database tests n
 TEST_DATABASE_URL="postgres://user:password@localhost:5432/stickerbed_test?sslmode=disable" go test ./...
 ```
 
-Image processing tests need `magick` on PATH; background removal needs the `onnx` build tag and ONNX Runtime. Stored files go in a folder under the system's temporary directory.
+Background removal tests need the `onnx` build tag and ONNX Runtime; the rest of the image tests need nothing installed and draw their own test pictures (`internal/testpics`). Stored files go in a folder under the system's temporary directory.
 
 ### Database queries (sqlc)
 
@@ -158,9 +178,10 @@ export/                sheet export: print PNG, layered SVG and cut lines
 cutsettings/           saved materials (force, speed, depth) from test sheets
 shares/                pictures waiting to be uploaded (dropped, pasted or shared in)
 jobs/                  Postgres-backed background job queue
-processing/            ImageMagick wrappers, SVG drawing (through svgrender), background removal
+processing/            image work in Go: decode, resize, WebP thumbnails, HEIC photos, SVG drawing (through svgrender), background removal
 svgrender/             pure-Go SVG drawing: resvg built to WebAssembly (resvg-wasm/, build.sh) run with wazero, fonts embedded
 bgremove/              the U²-Netp model and its ONNX Runtime bindings (cgo, build tag "onnx")
+internal/testpics/     small pictures drawn in Go for the tests
 storage/               stored files (a folder, or anything implementing storage.Files)
 deploy/macos/          builds Stickerbed.app (`make mac-app`)
 ```

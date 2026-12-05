@@ -106,38 +106,3 @@ func TestSecretIsKept(t *testing.T) {
 		t.Fatalf("second read = %q, %v; want %q", b, err, a)
 	}
 }
-
-func TestBundledToolEnv(t *testing.T) {
-	contents := t.TempDir()
-	touch := func(parts ...string) {
-		p := filepath.Join(append([]string{contents}, parts...)...)
-		if err := os.MkdirAll(filepath.Dir(p), 0o700); err != nil {
-			t.Fatal(err)
-		}
-		if err := os.WriteFile(p, []byte("x"), 0o600); err != nil {
-			t.Fatal(err)
-		}
-	}
-	// A bundle without the tools sets nothing.
-	if env := BundledToolEnv(contents); len(env) != 0 {
-		t.Fatalf("empty bundle: %v", env)
-	}
-	touch("Helpers", "magick")
-	touch("Resources", "ImageMagick", "config", "policy.xml")
-	touch("Resources", "ImageMagick", "coders", "png.so")
-	env := BundledToolEnv(contents)
-	for k, want := range map[string]string{
-		"STICKERBED_TOOLS":         filepath.Join(contents, "Helpers"),
-		"MAGICK_CONFIGURE_PATH":    filepath.Join(contents, "Resources", "ImageMagick", "config"),
-		"MAGICK_CODER_MODULE_PATH": filepath.Join(contents, "Resources", "ImageMagick", "coders"),
-	} {
-		if env[k] != want {
-			t.Errorf("%s = %q, want %q", k, env[k], want)
-		}
-	}
-	for _, k := range []string{"LIBHEIF_PLUGIN_PATH", "MAGICK_CODER_FILTER_PATH"} {
-		if _, ok := env[k]; ok {
-			t.Errorf("%s set without its folder", k)
-		}
-	}
-}

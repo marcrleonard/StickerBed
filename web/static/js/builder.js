@@ -349,8 +349,8 @@
 
   // washFilter defines the color wash for one color: black becomes the
   // color, white stays white, and the rest is tinted by its brightness.
-  // The export does the same with ImageMagick (processing.Wash), using the
-  // same brightness weights.
+  // The export does the same in Go (processing.Wash), using the same
+  // brightness weights.
   function washFilter(hex, defs) {
     const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255);
     const row = (c) => `${(1 - c) * 0.2126} ${(1 - c) * 0.7152} ${(1 - c) * 0.0722} 0 ${c}`;

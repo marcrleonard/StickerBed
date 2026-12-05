@@ -13,7 +13,6 @@ import (
 	"net/http"
 	"net/http/pprof"
 	"os"
-	"strings"
 	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -116,14 +115,6 @@ func Run(ctx context.Context, opts Options) error {
 			slog.Error("svg renderer", "err", err)
 		}
 	}()
-	toolsMissing := ""
-	if err := processing.Available(); err != nil {
-		if cfg.IsProduction() {
-			return err
-		}
-		slog.Warn("image tools missing; uploads will stay in processing", "err", err)
-		toolsMissing, _, _ = strings.Cut(err.Error(), ":")
-	}
 
 	a := &App{
 		Config:      cfg,
@@ -161,7 +152,7 @@ func Run(ctx context.Context, opts Options) error {
 			return fmt.Errorf("the desktop app's account: %w", err)
 		}
 		deps.Desktop = web.DesktopDeps{
-			LocalUserID: u.ID, Quit: d.Quit, ToolsMissing: toolsMissing,
+			LocalUserID: u.ID, Quit: d.Quit,
 			Cutter: d.Cutter, SaveFile: d.SaveFile, OpenFile: d.OpenFile, PrintDir: d.PrintDir,
 		}
 	}

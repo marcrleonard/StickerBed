@@ -3,35 +3,10 @@ package processing
 import (
 	"bytes"
 	"encoding/binary"
-	"fmt"
 	"image"
-	"image/draw"
-	_ "image/jpeg" // registers JPEG with image.Decode
 	"image/png"
 	"math"
 )
-
-// The cut-out is made in Go, not ImageMagick. ImageMagick here holds 16
-// bytes per pixel, and applying a mask needs the picture, the mask and the
-// result at once: about 600 MB for a 12-megapixel phone photo. Go's image
-// types hold 4 bytes per pixel, which brings that under 200 MB.
-
-// decodeUpright decodes a PNG or JPEG and turns it the way its EXIF
-// orientation says it should be seen, as straight (not premultiplied)
-// RGBA.
-func decodeUpright(data []byte) (*image.NRGBA, error) {
-	src, _, err := image.Decode(bytes.NewReader(data))
-	if err != nil {
-		return nil, fmt.Errorf("%w: %v", ErrUnreadable, err)
-	}
-	b := src.Bounds()
-	flat, ok := src.(*image.NRGBA)
-	if !ok || b.Min != (image.Point{}) {
-		flat = image.NewNRGBA(image.Rect(0, 0, b.Dx(), b.Dy()))
-		draw.Draw(flat, flat.Bounds(), src, b.Min, draw.Src)
-	}
-	return turned(flat, exifOrientation(data)), nil
-}
 
 // exifOrientation reads the orientation (1 to 8) a camera stored in a
 // JPEG, or 1 if there is none. Phones save photos sideways and rely on it.

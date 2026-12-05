@@ -29,9 +29,6 @@ type DesktopDeps struct {
 	LocalUserID int64
 	// Quit stops the app.
 	Quit func()
-	// ToolsMissing says which image tools aren't installed, so every page
-	// can say what to install. Empty when they all are.
-	ToolsMissing string
 	// Cutter talks to a Silhouette over USB for pages that have no WebUSB
 	// (the app's window). Nil when this build has no USB.
 	Cutter *cutterusb.Bridge

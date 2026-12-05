@@ -1,5 +1,5 @@
 # Tests every pull request and every push to main, against a real Postgres.
-# Tests that need ImageMagick 7 or ONNX Runtime skip themselves here.
+# Tests that need ONNX Runtime (background removal) skip themselves here.
 name: CI
 
 on:

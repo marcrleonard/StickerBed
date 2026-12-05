@@ -32,7 +32,6 @@ const JobExport = "sheet.export"
 const (
 	msgEmpty    = "There's nothing on the sheet to export. Add stickers that fit, then try again."
 	msgFailed   = "Something went wrong while preparing the sheet. Try again in a moment."
-	msgNoTools  = "Stickerbed can't prepare sheets until ImageMagick is installed (brew install imagemagick). Install it, quit and reopen Stickerbed, then try again."
 	msgNoDesign = "One of the stickers on this sheet couldn't be prepared. Remove it or try again later."
 )
 
@@ -197,13 +196,6 @@ func (s *Service) run(ctx context.Context, raw json.RawMessage) error {
 	}
 	var fail failure
 	switch {
-	case errors.Is(err, processing.ErrMissingTool):
-		// Retrying can't help until the tool is installed, and would keep
-		// the person waiting for minutes.
-		if mErr := s.store.markFailed(ctx, e.ID, msgNoTools); mErr != nil {
-			return mErr
-		}
-		return jobs.Permanent(err)
 	case errors.As(err, &fail):
 		if mErr := s.store.markFailed(ctx, e.ID, fail.msg); mErr != nil {
 			return mErr

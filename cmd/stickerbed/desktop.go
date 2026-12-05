@@ -134,8 +134,6 @@ func startDesktop() (*desktopRun, desktop.Running, error) {
 	}
 	d.closers = append(d.closers, release, func() { os.Remove(paths.State) })
 
-	desktop.AddToolPaths()
-
 	listener, err := desktop.Listen(desktop.LastPort(paths.State))
 	if err != nil {
 		return nil, desktop.Running{}, err

@@ -23,8 +23,8 @@ type Config struct {
 	SiteName    string
 	DatabaseURL string
 	AutoMigrate bool
-	// ImageWorkers is how many pieces of heavy image work (ImageMagick,
-	// SVG drawing, background removal) run at once. Each can need a few
+	// ImageWorkers is how many pieces of heavy image work (decoding and
+	// resizing pictures, SVG drawing, background removal) run at once. Each can need a few
 	// hundred megabytes, so raise it only with memory to match.
 	ImageWorkers int
 

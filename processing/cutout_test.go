@@ -9,6 +9,8 @@ import (
 	"image/png"
 	"testing"
 
+	"github.com/marcrleonard/stickerbed/internal/testpics"
+
 	"github.com/marcrleonard/stickerbed/bgremove"
 )
 
@@ -28,8 +30,7 @@ func exifJPEG(jpeg []byte, orientation byte, littleEndian bool) []byte {
 }
 
 func TestEXIFOrientation(t *testing.T) {
-	needTools(t)
-	plain := magickImage(t, "-size", "8x4", "xc:orange", "jpeg:-")
+	plain := testpics.JPEG(testpics.Solid(8, 4, color.NRGBA{255, 165, 0, 255}))
 	tests := []struct {
 		name string
 		data []byte
@@ -129,10 +130,8 @@ func TestApplyMask(t *testing.T) {
 }
 
 func TestRemoveBackgroundTurnsPhotosUpright(t *testing.T) {
-	needTools(t)
 	// A 300×200 photo tagged "turn a quarter clockwise": upright it is 200×300.
-	photo := magickImage(t, "-size", "300x200", "gradient:skyblue-seagreen",
-		"-fill", "#dd3333", "-draw", "circle 150,100 150,40", "jpeg:-")
+	photo := testpics.JPEG(testpics.Circle(testpics.Gradient(300, 200, skyBlue, seaGreen), 150, 100, 60, color.NRGBA{0xdd, 0x33, 0x33, 255}))
 	out, err := RemoveBackground(context.Background(), exifJPEG(photo, 6, false), nil, false)
 	if errors.Is(err, bgremove.ErrUnavailable) {
 		t.Skip("built without the onnx tag")

@@ -8,11 +8,11 @@ import (
 	"fmt"
 	"image"
 	"image/color"
+	"image/jpeg"
 	"image/png"
 	"io"
 	"math"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -21,8 +21,8 @@ import (
 
 	"github.com/marcrleonard/stickerbed/cutline"
 	"github.com/marcrleonard/stickerbed/database"
+	"github.com/marcrleonard/stickerbed/internal/testpics"
 	"github.com/marcrleonard/stickerbed/jobs"
-	"github.com/marcrleonard/stickerbed/processing"
 	"github.com/marcrleonard/stickerbed/storage"
 	"github.com/marcrleonard/stickerbed/users"
 )
@@ -151,9 +151,6 @@ func newHarness(t *testing.T) harness {
 	if dbURL == "" {
 		t.Skip("TEST_DATABASE_URL not set")
 	}
-	if err := processing.Available(); err != nil {
-		t.Skip(err)
-	}
 	ctx := context.Background()
 	pool, err := database.Open(ctx, dbURL)
 	if err != nil {
@@ -216,14 +213,9 @@ func transparentPNG(t *testing.T, w, h int, opaque bool) []byte {
 }
 
 // opaqueRGBA makes a PNG with an alpha channel where every pixel is opaque.
-// Go's encoder drops the alpha channel in that case, so use ImageMagick.
 func opaqueRGBA(t *testing.T) []byte {
 	t.Helper()
-	out, err := exec.Command("magick", "-size", "50x50", "xc:teal", "-define", "png:color-type=6", "png:-").Output()
-	if err != nil {
-		t.Fatal(err)
-	}
-	return out
+	return testpics.RGBAPNG(testpics.Solid(50, 50, color.NRGBA{0, 128, 128, 255}))
 }
 
 func details(title, visibility, tags string) Details {
@@ -443,11 +435,7 @@ func TestJPEGIsUprightAndStripped(t *testing.T) {
 	ctx := context.Background()
 	// A 40×20 photo with a comment standing in for private metadata, then
 	// tagged "rotate 90°" the way phones do it.
-	photo, err := exec.Command("magick", "-size", "40x20", "xc:orange",
-		"-set", "comment", "taken at home", "jpeg:-").Output()
-	if err != nil {
-		t.Fatal(err)
-	}
+	photo := testpics.WithComment(testpics.JPEG(testpics.Solid(40, 20, color.NRGBA{255, 165, 0, 255})), "taken at home")
 	photo = withEXIFOrientation(photo, 6)
 	id, err := h.svc.Create(ctx, h.owner.ID, photo, details("Photo sticker", VisibilityPublic, "photo"))
 	if err != nil {
@@ -470,14 +458,12 @@ func TestJPEGIsUprightAndStripped(t *testing.T) {
 	}
 	stored, _ := io.ReadAll(dl.Body)
 	dl.Body.Close()
-	cmd := exec.Command("magick", "jpeg:-", "-format", "%w %h %[orientation] [%c]", "info:")
-	cmd.Stdin = bytes.NewReader(stored)
-	info, err := cmd.Output()
+	cfg, err := jpeg.DecodeConfig(bytes.NewReader(stored))
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got := string(info); got != "20 40 Undefined []" {
-		t.Errorf("downloaded JPEG = %q, want upright 20x40 with no orientation tag or comment", got)
+	if cfg.Width != 20 || cfg.Height != 40 || bytes.Contains(stored, []byte("Exif")) || bytes.Contains(stored, []byte("taken at home")) {
+		t.Errorf("downloaded JPEG is %dx%d; want upright 20x40 with no orientation tag or comment", cfg.Width, cfg.Height)
 	}
 	if dl.Filename != "photo-sticker.jpg" || dl.ContentType != "image/jpeg" {
 		t.Errorf("download = %q %q", dl.Filename, dl.ContentType)
@@ -488,8 +474,8 @@ func TestJPEGIsUprightAndStripped(t *testing.T) {
 }
 
 // withEXIFOrientation inserts a minimal EXIF block holding only the
-// orientation tag right after the JPEG's start marker. ImageMagick won't
-// write one into an image that has no EXIF data already.
+// orientation tag right after the JPEG's start marker, as phones tag
+// photos taken sideways.
 func withEXIFOrientation(jpeg []byte, orientation byte) []byte {
 	exif := []byte("Exif\x00\x00" +
 		"MM\x00\x2a\x00\x00\x00\x08" + // big-endian TIFF header, first IFD at 8
@@ -560,11 +546,7 @@ func TestOpenDownload(t *testing.T) {
 func TestRemoveBackgroundOnUpload(t *testing.T) {
 	h := newHarness(t)
 	ctx := context.Background()
-	photo, err := exec.Command("magick", "-size", "300x200", "gradient:skyblue-seagreen",
-		"-fill", "#dd3333", "-draw", "circle 150,100 150,40", "jpeg:-").Output()
-	if err != nil {
-		t.Fatal(err)
-	}
+	photo := testpics.JPEG(testpics.Circle(testpics.Gradient(300, 200, skyBlue, seaGreen), 150, 100, 60, color.NRGBA{0xdd, 0x33, 0x33, 255}))
 	cut := details("Cut-out ball", VisibilityPublic, "ball")
 	cut.RemoveBackground = true
 	id, err := h.svc.Create(ctx, h.owner.ID, photo, cut)
@@ -599,10 +581,7 @@ func TestRemoveBackgroundOnUpload(t *testing.T) {
 		t.Errorf("cropped design is %dx%d, want about 130x130", c.WidthPx, c.HeightPx)
 	}
 
-	flat, err := exec.Command("magick", "-size", "200x200", "xc:#88aacc", "png:-").Output()
-	if err != nil {
-		t.Fatal(err)
-	}
+	flat := testpics.PNG(testpics.Solid(200, 200, color.NRGBA{0x88, 0xaa, 0xcc, 255}))
 	if _, err := h.svc.Create(ctx, h.owner.ID, flat, cut); !errors.Is(err, ErrNoSubject) {
 		t.Errorf("flat color: err = %v, want ErrNoSubject", err)
 	}
@@ -1016,16 +995,9 @@ func TestListStarredBy(t *testing.T) {
 func TestUploadWithEditedMask(t *testing.T) {
 	h := newHarness(t)
 	ctx := context.Background()
-	photo, err := exec.Command("magick", "-size", "300x200", "xc:#88aacc", "jpeg:-").Output()
-	if err != nil {
-		t.Fatal(err)
-	}
+	photo := testpics.JPEG(testpics.Solid(300, 200, color.NRGBA{0x88, 0xaa, 0xcc, 255}))
 	// A half-size mask that keeps a square in the middle: no model needed.
-	mask, err := exec.Command("magick", "-size", "150x100", "xc:none", "-fill", "black",
-		"-draw", "rectangle 50,25 99,74", "png:-").Output()
-	if err != nil {
-		t.Fatal(err)
-	}
+	mask := testpics.PNG(testpics.Rect(testpics.Solid(150, 100, color.NRGBA{}), image.Rect(50, 25, 100, 75), color.NRGBA{0, 0, 0, 255}))
 	cut := details("Edited cut-out", VisibilityPublic, "square")
 	cut.RemoveBackground = true
 	cut.Crop = true
@@ -1044,10 +1016,7 @@ func TestUploadWithEditedMask(t *testing.T) {
 		t.Errorf("design = %s %s %dx%d, want a ready 106x106 png", d.Format, d.Status, d.WidthPx, d.HeightPx)
 	}
 
-	erased, err := exec.Command("magick", "-size", "150x100", "xc:none", "png:-").Output()
-	if err != nil {
-		t.Fatal(err)
-	}
+	erased := testpics.PNG(testpics.Solid(150, 100, color.NRGBA{}))
 	cut.Mask = erased
 	if _, err := h.svc.Create(ctx, h.owner.ID, photo, cut); !errors.Is(err, ErrMaskErased) {
 		t.Errorf("erased mask: err = %v, want ErrMaskErased", err)
@@ -1061,10 +1030,7 @@ func TestUploadWithEditedMask(t *testing.T) {
 func TestOpenPending(t *testing.T) {
 	h := newHarness(t)
 	ctx := context.Background()
-	img, err := exec.Command("magick", "-size", "40x30", "xc:#88aacc", "png:-").Output()
-	if err != nil {
-		t.Fatal(err)
-	}
+	img := testpics.PNG(testpics.Solid(40, 30, color.NRGBA{0x88, 0xaa, 0xcc, 255}))
 	id, err := h.svc.Create(ctx, h.owner.ID, img, details("Pending", VisibilityPublic, "wait"))
 	if err != nil {
 		t.Fatal(err)
@@ -1091,3 +1057,9 @@ func TestOpenPending(t *testing.T) {
 // test package, since packages run at once against the same database and
 // one package's job runner can pick up another's jobs.
 var sharedTestFiles = filepath.Join(os.TempDir(), "stickerbed-test-files")
+
+// The colors of the test photos' backgrounds.
+var (
+	skyBlue  = color.NRGBA{0x87, 0xce, 0xeb, 255}
+	seaGreen = color.NRGBA{0x2e, 0x8b, 0x57, 255}
+)

@@ -11,36 +11,12 @@ import (
 	"image/png"
 	"math"
 	"os"
-	"os/exec"
 	"testing"
+
+	"github.com/gen2brain/webp"
+
+	"github.com/marcrleonard/stickerbed/internal/testpics"
 )
-
-func TestParseInfo(t *testing.T) {
-	tests := []struct {
-		in      string
-		want    Info
-		wantErr bool
-	}{
-		{"640 480 False", Info{640, 480, false}, false},
-		{"10 20 True\n", Info{10, 20, true}, false},
-		{"0 20 True", Info{}, true},
-		{"abc", Info{}, true},
-		{"", Info{}, true},
-	}
-	for _, tt := range tests {
-		got, err := parseInfo(tt.in)
-		if (err != nil) != tt.wantErr || got != tt.want {
-			t.Errorf("parseInfo(%q) = %+v, %v", tt.in, got, err)
-		}
-	}
-}
-
-func needTools(t *testing.T) {
-	t.Helper()
-	if err := Available(); err != nil {
-		t.Skip(err)
-	}
-}
 
 func makePNG(t *testing.T, w, h int, transparent bool) []byte {
 	t.Helper()
@@ -61,7 +37,6 @@ func makePNG(t *testing.T, w, h int, transparent bool) []byte {
 }
 
 func TestInspectAndThumbnail(t *testing.T) {
-	needTools(t)
 	ctx := context.Background()
 	tests := []struct {
 		name        string
@@ -197,7 +172,6 @@ func TestWithDPI(t *testing.T) {
 }
 
 func TestUnreadableInput(t *testing.T) {
-	needTools(t)
 	_, err := Inspect(context.Background(), []byte("\x89PNG\r\n\x1a\nthis is not really a png"))
 	if !errors.Is(err, ErrUnreadable) {
 		t.Errorf("err = %v, want ErrUnreadable", err)
@@ -205,7 +179,6 @@ func TestUnreadableInput(t *testing.T) {
 }
 
 func TestAlphaMask(t *testing.T) {
-	needTools(t)
 	// 100×50: left half opaque, right half transparent.
 	img := image.NewNRGBA(image.Rect(0, 0, 100, 50))
 	for y := range 50 {
@@ -238,7 +211,6 @@ func TestAlphaMask(t *testing.T) {
 }
 
 func TestHEICToJPEG(t *testing.T) {
-	needTools(t)
 	ctx := context.Background()
 	heic, err := os.ReadFile("testdata/ball.heic") // 300×200, made with macOS sips
 	if err != nil {
@@ -268,7 +240,6 @@ func TestHEICToJPEG(t *testing.T) {
 }
 
 func TestArtworkBoxAndCrop(t *testing.T) {
-	needTools(t)
 	ctx := context.Background()
 	// 200×100, visible only in the rectangle (50,20)-(150,70).
 	img := image.NewNRGBA(image.Rect(0, 0, 200, 100))
@@ -309,7 +280,6 @@ func TestArtworkBoxAndCrop(t *testing.T) {
 }
 
 func TestWash(t *testing.T) {
-	needTools(t)
 	// Four pixels: black, white, mid-gray and transparent.
 	img := image.NewNRGBA(image.Rect(0, 0, 4, 1))
 	img.Set(0, 0, color.NRGBA{0, 0, 0, 255})
@@ -343,17 +313,12 @@ func absDiff(a, b uint8) uint8 {
 	return b - a
 }
 
-// WebP needs ImageMagick's WebP support (imagemagick-webp on Alpine). This
-// test fails, rather than skips, if it's missing, so CI catches it.
 func TestWebThumbnail(t *testing.T) {
-	needTools(t)
 	ctx := context.Background()
 	// A noisy 1200×800 photo, hard to compress like a real one, and a
 	// transparent sticker.
-	photo := magickImage(t, "-size", "1200x800", "gradient:skyblue-seagreen",
-		"-attenuate", "0.4", "+noise", "Gaussian", "png:-")
-	sticker := magickImage(t, "-size", "1200x1200", "xc:none", "-fill", "#ffcc33",
-		"-draw", "circle 600,600 600,100", "png:-")
+	photo := testpics.PNG(testpics.Noise(testpics.Gradient(1200, 800, skyBlue, seaGreen), 40))
+	sticker := testpics.PNG(testpics.Circle(testpics.Solid(1200, 1200, color.NRGBA{}), 600, 600, 500, color.NRGBA{0xff, 0xcc, 0x33, 255}))
 	for _, tt := range []struct {
 		name   string
 		img    []byte
@@ -366,45 +331,35 @@ func TestWebThumbnail(t *testing.T) {
 		{"flat transparent sticker", sticker, 600, 600, false, 1},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
-			webp, err := WebThumbnail(ctx, tt.img, 600)
+			out, err := WebThumbnail(ctx, tt.img, 600)
 			if err != nil {
 				t.Fatal(err)
 			}
-			if len(webp) < 12 || string(webp[:4]) != "RIFF" || string(webp[8:12]) != "WEBP" {
-				t.Fatalf("not a WebP: %q", webp[:min(12, len(webp))])
+			if len(out) < 12 || string(out[:4]) != "RIFF" || string(out[8:12]) != "WEBP" {
+				t.Fatalf("not a WebP: %q", out[:min(12, len(out))])
 			}
 			png, err := Thumbnail(ctx, tt.img, 600)
 			if err != nil {
 				t.Fatal(err)
 			}
-			if len(webp)*tt.times > len(png) {
-				t.Errorf("WebP thumbnail is %d bytes, PNG %d: want at least %d times smaller", len(webp), len(png), tt.times)
+			if len(out)*tt.times > len(png) {
+				t.Errorf("WebP thumbnail is %d bytes, PNG %d: want at least %d times smaller", len(out), len(png), tt.times)
 			}
 			// Its size, and whether transparency survived.
-			cmd := exec.Command("magick", "webp:-", "-format", "%w %h %[opaque]", "info:")
-			cmd.Stdin = bytes.NewReader(webp)
-			out, err := cmd.Output()
+			img, err := webp.Decode(bytes.NewReader(out))
 			if err != nil {
 				t.Fatal(err)
 			}
-			info, err := parseInfo(string(out))
-			if err != nil || info.Width != tt.w || info.Height != tt.h || info.Opaque != tt.opaque {
-				t.Errorf("WebP is %+v (%v), want %dx%d opaque %v", info, err, tt.w, tt.h, tt.opaque)
+			m := toNRGBA(img)
+			if m.Rect.Dx() != tt.w || m.Rect.Dy() != tt.h || opaque(m) != tt.opaque {
+				t.Errorf("WebP is %v opaque %v, want %dx%d opaque %v", m.Rect, opaque(m), tt.w, tt.h, tt.opaque)
 			}
 		})
 	}
 }
 
-func TestMissingToolIsReported(t *testing.T) {
-	_, err := run(context.Background(), nil, "stickerbed-no-such-tool")
-	if !errors.Is(err, ErrMissingTool) {
-		t.Fatalf("got %v, want ErrMissingTool", err)
-	}
-}
-
-func TestFirstLineSkipsLoaderTrace(t *testing.T) {
-	in := "dyld[46186]: <24D2> /app/Contents/Helpers/magick\ndyld[46186]: <99AA> /app/Contents/Frameworks/libz.dylib\nmagick: no decode delegate for this image format `PNG'\nmore"
-	if got := firstLine(in); got != "magick: no decode delegate for this image format `PNG'" {
-		t.Errorf("firstLine = %q", got)
-	}
-}
+// The colors of the test photos' backgrounds.
+var (
+	skyBlue  = color.NRGBA{0x87, 0xce, 0xeb, 255}
+	seaGreen = color.NRGBA{0x2e, 0x8b, 0x57, 255}
+)

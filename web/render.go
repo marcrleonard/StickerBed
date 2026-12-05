@@ -65,8 +65,6 @@ type pageData struct {
 	Path     string // current path, for sign-in return links
 	// Desktop is true in the desktop app.
 	Desktop bool
-	// ToolsMissing names the image tools the desktop app can't find.
-	ToolsMissing string
 	// InWindow is true in the desktop app's own window; NativeCutter when
 	// the app can reach a Silhouette over USB for the page.
 	InWindow     bool
@@ -193,7 +191,6 @@ func (s *Server) RenderPage(w http.ResponseWriter, r *http.Request, status int, 
 		NativeCutter: s.cfg.Desktop && s.desktop.Cutter != nil,
 	}
 	if s.cfg.Desktop {
-		pd.ToolsMissing = s.desktop.ToolsMissing
 		pd.Section = desktopSection(r.URL.Path)
 	}
 	p := &Page{Request: r, Name: page, Data: data, Title: title, Meta: meta}

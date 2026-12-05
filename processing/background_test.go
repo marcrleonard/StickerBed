@@ -5,9 +5,11 @@ import (
 	"context"
 	"errors"
 	"image"
+	"image/color"
 	"image/png"
-	"os/exec"
 	"testing"
+
+	"github.com/marcrleonard/stickerbed/internal/testpics"
 
 	"github.com/marcrleonard/stickerbed/bgremove"
 )
@@ -72,22 +74,10 @@ func TestSubjectBox(t *testing.T) {
 	}
 }
 
-// magickImage makes a test picture with ImageMagick.
-func magickImage(t *testing.T, args ...string) []byte {
-	t.Helper()
-	out, err := exec.Command("magick", args...).Output()
-	if err != nil {
-		t.Fatal(err)
-	}
-	return out
-}
-
 func TestRemoveBackground(t *testing.T) {
-	needTools(t)
 	ctx := context.Background()
 	// A red disc in the middle of a 300×200 photo-like gradient.
-	photo := magickImage(t, "-size", "300x200", "gradient:skyblue-seagreen",
-		"-fill", "#dd3333", "-draw", "circle 150,100 150,40", "jpeg:-")
+	photo := testpics.JPEG(testpics.Circle(testpics.Gradient(300, 200, skyBlue, seaGreen), 150, 100, 60, color.NRGBA{0xdd, 0x33, 0x33, 255}))
 	out, err := RemoveBackground(ctx, photo, nil, false)
 	if errors.Is(err, bgremove.ErrUnavailable) {
 		t.Skip("built without the onnx tag")
@@ -125,7 +115,7 @@ func TestRemoveBackground(t *testing.T) {
 		t.Errorf("cropped result is %dx%d, want about 130x130", b.Dx(), b.Dy())
 	}
 
-	flat := magickImage(t, "-size", "200x200", "xc:#88aacc", "png:-")
+	flat := testpics.PNG(testpics.Solid(200, 200, color.NRGBA{0x88, 0xaa, 0xcc, 255}))
 	if _, err := RemoveBackground(ctx, flat, nil, false); !errors.Is(err, ErrNoSubject) {
 		t.Errorf("flat color: err = %v, want ErrNoSubject", err)
 	}
@@ -242,9 +232,7 @@ func TestRemoveBackgroundWithEditedMask(t *testing.T) {
 }
 
 func TestSubjectMask(t *testing.T) {
-	needTools(t)
-	photo := magickImage(t, "-size", "300x200", "gradient:skyblue-seagreen",
-		"-fill", "#dd3333", "-draw", "circle 150,100 150,40", "jpeg:-")
+	photo := testpics.JPEG(testpics.Circle(testpics.Gradient(300, 200, skyBlue, seaGreen), 150, 100, 60, color.NRGBA{0xdd, 0x33, 0x33, 255}))
 	out, err := SubjectMask(context.Background(), photo)
 	if errors.Is(err, bgremove.ErrUnavailable) {
 		t.Skip("built without the onnx tag")

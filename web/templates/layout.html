@@ -18,11 +18,6 @@
 <body class="desktop{{if .InWindow}} in-window{{end}}">
 {{template "sidebar" .}}
 <div class="wrap">
-{{if .ToolsMissing}}
-<div class="view-as-bar" role="alert">
-  <span>Stickerbed can't prepare uploads or sheets until ImageMagick is installed ({{.ToolsMissing}}). On a Mac, install it with Homebrew: <code>brew install imagemagick</code>, then quit and reopen Stickerbed.</span>
-</div>
-{{end}}
 <main>
 {{template "content" .}}
 </main>
