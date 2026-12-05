@@ -465,7 +465,7 @@ func (s *Server) renderUpload(w http.ResponseWriter, r *http.Request, status int
 		s.ServerError(w, r, err)
 		return
 	}
-	s.Render(w, r, status, "upload", "Upload a sticker", data)
+	s.Render(w, r, status, "upload", "Add a sticker", data)
 }
 
 func (s *Server) uploadSubmit(w http.ResponseWriter, r *http.Request) {
@@ -488,7 +488,7 @@ func (s *Server) uploadSubmit(w http.ResponseWriter, r *http.Request) {
 			})
 			return
 		}
-		http.Error(w, "The upload could not be read. Try again.", http.StatusBadRequest)
+		http.Error(w, "The file could not be read. Try again.", http.StatusBadRequest)
 		return
 	}
 	defer r.MultipartForm.RemoveAll()

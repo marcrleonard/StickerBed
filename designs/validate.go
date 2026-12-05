@@ -26,11 +26,11 @@ const (
 
 // Problems users can fix. The messages are shown on the upload form.
 var (
-	ErrUnsupportedType = errors.New("upload a PNG, JPEG, HEIC or SVG file")
+	ErrUnsupportedType = errors.New("choose a PNG, JPEG, HEIC or SVG file")
 	ErrTooLarge        = fmt.Errorf("PNG, JPEG and HEIC files can be up to %d MB and SVG files up to %d MB", MaxRasterBytes>>20, MaxSVGBytes>>20)
 	ErrTooManyPixels   = fmt.Errorf("images can be up to %d pixels on each side", MaxDimension)
 	ErrBadImage        = errors.New("this image file is damaged or incomplete")
-	ErrNoSubject       = errors.New("we couldn't find a clear subject to cut out of this picture. Try another one, or upload it without removing the background")
+	ErrNoSubject       = errors.New("we couldn't find a clear subject to cut out of this picture. Try another one, or add it without removing the background")
 	ErrBackgroundSVG   = errors.New("background removal works on PNG, JPEG and HEIC pictures, not SVG files")
 	ErrPreviewSVG      = errors.New("SVG files don't need a preview from the server")
 	ErrNoRemover       = errors.New("background removal isn't available on this server")

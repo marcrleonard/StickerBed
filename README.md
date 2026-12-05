@@ -37,12 +37,12 @@ This is the open-source core of Stickerbed, licensed under the GNU Affero Genera
 
 Stickerbed runs as an app on your own computer: one person, no sign-in, nothing in the cloud. It starts its own Postgres, keeps uploads and exports in a folder, and serves the site on `localhost` only. It comes two ways, sharing everything else:
 
-- **The Mac app** (`stickerbed app`, built with `make mac-app`): a window of its own (Wails v3 on the system's web view, WKWebView), with a Dock icon and a full menu bar: Settings… (⌘,), New Sheet (⌘N), Upload Sticker… (⌘U), Stickers, Sheets and Test Sheets (⌘1 to ⌘3), Find (⌘F), zoom, full screen, and Open in Browser, Show Data Folder and Show Print PDFs. ⌘Q or closing the window quits.
+- **The Mac app** (`stickerbed app`, built with `make mac-app`): a window of its own (Wails v3 on the system's web view, WKWebView), with a Dock icon and a full menu bar: Settings… (⌘,), New Sheet (⌘N), Add Sticker… (⌘U), Stickers, Sheets and Test Sheets (⌘1 to ⌘3), Find (⌘F), zoom, full screen, and Open in Browser, Show Data Folder and Show Print PDFs. ⌘Q or closing the window quits.
 - **In the browser** (`stickerbed desktop`, or `make desktop` from a checkout; macOS or Linux, not as root): opens the site in your default browser. Opening it again while it runs just opens the browser on it. Quit it with **Quit Stickerbed** at the bottom of the sidebar.
 
 ### How it looks
 
-The desktop app has its own layout: a sidebar (search, Stickers, Sheets, Test sheets, Upload, New sheet, then Settings, the theme and Quit) which shrinks to icons in a narrow window. It uses the Mac's system fonts and loads nothing from the internet. With no stickers yet, Stickers is a welcome with the three steps. Drop a picture anywhere in the window, or paste one with ⌘V, and the upload form opens with it (through `POST /share`); the builder and the print page keep their own drags. ⌘F or / jumps to search.
+The desktop app has its own layout: a sidebar (search, Stickers, Sheets, Test sheets, Add sticker, New sheet, then Settings, the theme and Quit) which shrinks to icons in a narrow window. It uses the Mac's system fonts and loads nothing from the internet. With no stickers yet, Stickers is a welcome with the three steps. Drop a picture anywhere in the window, or paste one with ⌘V, and the Add a sticker form opens with it (through `POST /share`); the builder and the print page keep their own drags. ⌘F or / jumps to search.
 
 ### What the window does differently
 
@@ -202,7 +202,7 @@ The core is one person's library. `web.Extension` (in `web/extension.go`) lets o
 - Click a sticker to resize, rotate or remove it, or give it its **own cut line offset**; otherwise it uses the sheet's. **Add text** makes a text sticker with a choice of font and color.
 - **Enlarged pictures are flagged.** A PNG or JPEG (HEIC photos become JPEGs) prints at full quality up to its pixel width at the export's 300 DPI: an 800 px picture up to 67.7 mm. The selected sticker's panel says how big that is and what share of it the sticker is; past 100% the note turns yellow ("may look soft", with the ppi it prints at) and past 200% red ("will look blurry"), the sticker gets a small "!" on its corner, and the status line counts them. It's a warning, not a problem: the sheet still downloads. SVGs and text are sharp at any size and never flagged. The print-and-cut page does the same per sheet, multiplying by the sheet's scale, from the `raster` list each export writes to `cuts.json`.
 - **Undo and redo** (the buttons, or Ctrl/⌘+Z and Ctrl/⌘+Shift+Z) step back and forward through changes to the stickers, the cut line offset and the sheet's size, for as long as the page stays open. **Duplicate** (the button, or Ctrl/⌘+D) copies the selected sticker with all its settings into the first free spot.
-- **Upload a design** in the builder uses the same form as the upload page; once processed, the design joins your library and lands on the sheet.
+- **Add a new sticker** in the builder uses the same form as the Add a sticker page; once processed, the sticker joins your library and lands on the sheet.
 - **Settings** saves a default cut line offset for new sheets.
 - The Silhouette print areas the marks have to fit inside come from Silhouette Studio's default registration marks and still need checking on a real machine.
 

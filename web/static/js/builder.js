@@ -498,7 +498,7 @@
       p.textContent = `Original: full quality up to ${orig}. This is ${pct}% of that.`;
     } else {
       p.textContent = `Enlarged to ${pct}% of its original, ${orig}: it prints at ${Math.round(data.limits.print_dpi / k)} ppi and ` +
-        (k > BLURRY ? "will look blurry. Make it smaller or upload a larger file." : "may look soft.");
+        (k > BLURRY ? "will look blurry. Make it smaller or use a larger picture." : "may look soft.");
     }
   }
 
@@ -1507,7 +1507,7 @@
       e.preventDefault();
       clearErrors();
       submit.disabled = true;
-      status.textContent = "Uploading…";
+      status.textContent = "Adding…";
       try {
         const res = await fetch("/upload", { method: "POST", body: new FormData(form), headers: { Accept: "application/json" } });
         const out = await res.json().catch(() => ({}));

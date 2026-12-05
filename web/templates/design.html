@@ -58,7 +58,7 @@
     <h1 class="design-title">{{.Title}}</h1>
     {{/* The blocks below take the page, so an extension's versions can
          use its own data (.Ext). */}}
-    {{block "designAbout" $}}<p class="muted">Uploaded {{shortDate .Data.Design.CreatedAt}}</p>{{end}}
+    {{block "designAbout" $}}<p class="muted">Added {{shortDate .Data.Design.CreatedAt}}</p>{{end}}
 
     {{if eq .Status "ready"}}
     {{block "designUse" $}}

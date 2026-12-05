@@ -92,7 +92,7 @@ func runApp(args []string) error {
 }
 
 // appMenu is the Mac menu bar: Stickerbed (About, Settings, Hide, Quit),
-// File (new sheet, upload, the data folder), Edit (so copy and paste work
+// File (new sheet, add a sticker, the data folder), Edit (so copy and paste work
 // in the page), View (the sidebar's sections and reloading) and Window.
 func appMenu(app *application.App, window *application.WebviewWindow, d *desktopRun) *application.Menu {
 	open := func(path string) func(*application.Context) {
@@ -116,7 +116,7 @@ func appMenu(app *application.App, window *application.WebviewWindow, d *desktop
 		// A sheet is made by a POST, so the page sends its own form.
 		window.ExecJS(`(document.getElementById("new-sheet-form") || {submit() { location.href = "/sheets" }}).submit()`)
 	})
-	file.Add("Upload Sticker…").SetAccelerator("CmdOrCtrl+U").OnClick(open("/upload"))
+	file.Add("Add Sticker…").SetAccelerator("CmdOrCtrl+U").OnClick(open("/upload"))
 	file.AddSeparator()
 	file.Add("Print a Test Sheet").OnClick(open("/cut/test"))
 	file.AddSeparator()

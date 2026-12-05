@@ -236,7 +236,7 @@ document.addEventListener("alpine:init", () => {
         this.label = "Making a preview…";
         const url = await this.convert();
         if (file !== this.file) return;
-        this.label = url ? file.name : file.name + " (no preview available; it will still upload)";
+        this.label = url ? file.name : file.name + " (no preview here, but it can still be added)";
         // Leave a cut-out preview in place if one arrived in the meantime.
         if (url && !this.cut) this.preview = url;
       },
@@ -295,7 +295,7 @@ document.addEventListener("alpine:init", () => {
         let svg = "";
         try { svg = await file.text(); } catch (err) { return; }
         if (file !== this.file || !/<(text|tspan|textPath|flowRoot)[\s>]/i.test(svg)) return;
-        this.warning = "This SVG has live text, which can change or disappear after upload because the server doesn't have your fonts. " +
+        this.warning = "This SVG has live text, which can change or disappear once it's added, because Stickerbed doesn't have your fonts. " +
           "Convert the text to outlines and save again: in Inkscape, Path → Object to Path; in Illustrator, Type → Create Outlines.";
       },
       toggleCrop() {

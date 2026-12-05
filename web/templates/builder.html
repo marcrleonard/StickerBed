@@ -196,19 +196,19 @@
   <div class="picker-grid" id="picker-grid" role="tabpanel"></div>
   <p class="upload-status" id="picker-status" role="status" aria-live="polite"></p>
   <div class="dialog-actions">
-    <button class="btn sec" id="upload-open" type="button">Upload a new sticker</button>
+    <button class="btn sec" id="upload-open" type="button">Add a new sticker</button>
     <button class="btn pri" id="picker-done" type="button">Done</button>
   </div>
 </dialog>
 <dialog class="export-dialog upload-dialog" id="upload-dialog" aria-labeledby="upload-title-heading">
-  <h2 id="upload-title-heading">Upload a sticker</h2>
+  <h2 id="upload-title-heading">Add a new sticker</h2>
   <p class="muted">It's added to your stickers and placed on this sheet once it's ready. With a transparent background, the cut line follows the artwork; without one, it's cut as a rounded rectangle.</p>
   <form class="form" id="upload-form" enctype="multipart/form-data">
     {{template "uploadFields" .Upload}}
     <p class="upload-status" id="upload-status" role="status" aria-live="polite"></p>
     <div class="dialog-actions">
       <button class="btn sec" type="button" id="upload-cancel">Cancel</button>
-      <button class="btn pri" type="submit" id="upload-submit">Upload and add to sheet</button>
+      <button class="btn pri" type="submit" id="upload-submit">Add to sheet</button>
     </div>
   </form>
 </dialog>
@@ -251,10 +251,10 @@
       <div class="print-direct">
         <div class="print-direct-art">{{template "matArt"}}</div>
         <div class="print-direct-text">
-          <h3>Cut it from this site <span class="pill">Recommended</span></h3>
+          <h3>Cut it from {{if $.Desktop}}Stickerbed{{else}}this site{{end}} <span class="pill">Recommended</span></h3>
           <p class="hint">Lay out the page, print it with registration marks, and your Silhouette cuts it over USB. No Silhouette Studio needed.</p>
           <a class="btn pri" href="/sheets/{{.Sheet.ID}}/cut">Lay out and cut <svg class="btn-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
-          <p class="print-facts">Chrome or Edge on a computer<br>Cameo 4 and 5, Portrait 3 and 4</p>
+          <p class="print-facts">{{if $.Desktop}}Over USB, from this app{{else}}Chrome or Edge on a computer{{end}}<br>Cameo 4 and 5, Portrait 3 and 4</p>
         </div>
       </div>
       <div class="test-strip">
@@ -299,7 +299,7 @@
         </li>
         <li>Choose <strong>Make It</strong>. Leave <strong>Add Bleed</strong> on, print on Letter or A4 sticker paper, then load it and cut.</li>
       </ol>
-      <p class="print-cross">Have a Silhouette too? It cuts this sheet straight from the browser. <button class="link-btn" type="button" data-show-brand="silhouette">Show me</button></p>
+      <p class="print-cross">Have a Silhouette too? It cuts this sheet straight from {{if $.Desktop}}Stickerbed{{else}}the browser{{end}}. <button class="link-btn" type="button" data-show-brand="silhouette">Show me</button></p>
     </div>
 
     <p class="print-fits">This sheet fits {{range $i, $c := .Cutters}}{{if $i}} and {{end}}a {{$c.Name}}{{end}}, on Letter or A4.</p>

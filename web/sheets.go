@@ -310,7 +310,7 @@ func (s *Server) pickerTabs(r *http.Request, owner *users.User) ([]PickerTab, er
 		return nil, err
 	}
 	tabs := []PickerTab{{Key: "mine", Label: "Yours", Designs: mine,
-		Empty: "You haven't uploaded any stickers yet. Choose Upload a new sticker to add one."}}
+		Empty: "You don't have any stickers yet. Choose Add a new sticker."}}
 	for _, e := range s.exts {
 		if e.PickerTabs != nil {
 			if tabs, err = e.PickerTabs(r, owner, tabs); err != nil {

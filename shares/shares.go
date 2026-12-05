@@ -35,7 +35,7 @@ const (
 
 var (
 	ErrNotFound  = errors.New("shared picture not found")
-	ErrTooMany   = fmt.Errorf("you have %d shared pictures waiting. Upload or wait for some to expire, then share again", MaxWaiting)
+	ErrTooMany   = fmt.Errorf("you have %d shared pictures waiting. Add some or wait for them to expire, then share again", MaxWaiting)
 	ErrNoPicture = errors.New("nothing was shared. Share a photo or an image file")
 )
 

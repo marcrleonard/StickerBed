@@ -49,9 +49,9 @@ const (
 
 // Messages shown to the owner when processing fails.
 const (
-	msgFullyTransparent = "This image is completely transparent, so there's nothing to cut around. Check the export and upload it again."
-	msgUnreadable       = "We couldn't read this file. Check that it opens in other apps, then upload it again."
-	msgGaveUp           = "Something went wrong while preparing this sticker. Delete it and upload it again."
+	msgFullyTransparent = "This image is completely transparent, so there's nothing to cut around. Check the export and add it again."
+	msgUnreadable       = "We couldn't read this file. Check that it opens in other apps, then add it again."
+	msgGaveUp           = "Something went wrong while preparing this sticker. Delete it and add it again."
 )
 
 type Service struct {
