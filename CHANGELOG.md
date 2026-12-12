@@ -2,6 +2,10 @@
 
 What changed in each release of the Stickerbed app. Downloads are on the [releases page](https://github.com/marcrleonard/StickerBed/releases).
 
+## 0.2.5
+
+- The same as 0.2.4: a release to try updating with. If you have 0.2.4, **Update** installs this one.
+
 ## 0.2.4
 
 - The Mac app updates itself: **Update** in the sidebar notice, or **Update and Restart** in **Check for Updates…**, downloads the new version, checks it's signed with Stickerbed's release key, replaces the app and opens it again.
