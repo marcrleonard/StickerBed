@@ -114,7 +114,7 @@ rm stickerbed && shasum -a 256 *.zip *.tar.gz > SHA256SUMS
 gh release create vX.Y.Z Stickerbed-macos-arm64.zip stickerbed-linux-*.tar.gz SHA256SUMS
 ```
 
-Keep the file names: the README and the website link to `releases/latest/download/<name>`. The tag must be `vX.Y.Z`: the builds carry it as their version (`-X main.version`, which `build-app.sh` sets from `git describe`), and copies already out there compare it with theirs to say an update is out (package `update`). A build without a version (`go run`, `make desktop`) never checks. `STICKERBED_UPDATE_URL` points the check at another address, for trying the notice against a test server that answers like GitHub's `releases/latest`.
+Add the release to `CHANGELOG.md` first. Keep the file names: the README and the website link to `releases/latest/download/<name>`. The tag must be `vX.Y.Z`: the builds carry it as their version (`-X main.version`, which `build-app.sh` sets from `git describe`), and copies already out there compare it with theirs to say an update is out (package `update`). A build without a version (`go run`, `make desktop`) never checks. `STICKERBED_UPDATE_URL` points the check at another address, for trying the notice against a test server that answers like GitHub's `releases/latest`.
 
 Build tags: `wails` adds `stickerbed app` (without it the command says how to get it), `usb` adds the USB link to the cutter (without it the app's window can't cut; Chrome still can, through WebUSB), `onnx` adds background removal.
 
