@@ -26,6 +26,13 @@
     <form method="post" action="/sheets" id="new-sheet-form"><button class="btn sec" type="submit" aria-keyshortcuts="Meta+N"><svg class="btn-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>New sheet</span></button></form>
   </div>
   <p class="app-hint">Drop a picture anywhere, or paste one, to make a sticker.</p>
+  <div class="app-update" id="app-update" hidden>
+    <p>Stickerbed <b></b> is out.</p>
+    <div>
+      <form method="post" action="/desktop/update/open"><button class="btn sec" type="submit">Download</button></form>
+      <button type="button" class="app-update-later">Not now</button>
+    </div>
+  </div>
   <div class="app-foot">
     <a href="/settings"{{if eq .Section "settings"}} aria-current="page"{{end}}>
       <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/></svg>

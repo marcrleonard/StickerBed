@@ -2,6 +2,7 @@ package web
 
 import (
 	"bytes"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
@@ -20,6 +21,7 @@ import (
 	"github.com/marcrleonard/stickerbed/auth"
 	"github.com/marcrleonard/stickerbed/cutterusb"
 	"github.com/marcrleonard/stickerbed/processing"
+	"github.com/marcrleonard/stickerbed/update"
 )
 
 // DesktopDeps are what only the desktop app gives the server.
@@ -40,6 +42,8 @@ type DesktopDeps struct {
 	OpenFile func(path string) error
 	// PrintDir is where print PDFs are written.
 	PrintDir string
+	// Updates says when a newer release is out. Nil turns the check off.
+	Updates *update.Checker
 }
 
 // desktopSection is the sidebar entry a page belongs to.
@@ -128,6 +132,10 @@ func (s *Server) registerDesktopRoutes(mux *Router) {
 	mux.HandleFunc("POST /quit", s.quit)
 	mux.HandleFunc("GET /desktop/window", s.openWindow)
 	mux.HandleFunc("POST /desktop/print", s.printPDF)
+	if s.desktop.Updates.Enabled() {
+		mux.HandleFunc("GET /desktop/update", s.updateCheck)
+		mux.HandleFunc("POST /desktop/update/open", s.updateOpen)
+	}
 	if s.desktop.Cutter != nil {
 		mux.HandleFunc("POST /desktop/cutter/open", s.cutterOpen)
 		mux.HandleFunc("POST /desktop/cutter/write", s.cutterWrite)
@@ -416,4 +424,38 @@ func portOf(baseURL string) string {
 		return ""
 	}
 	return u.Port()
+}
+
+// updateCheck answers the sidebar's question: is a newer release out? It
+// answers with the release as JSON, or 204 when there's none or GitHub
+// couldn't be asked (the sidebar then shows nothing).
+func (s *Server) updateCheck(w http.ResponseWriter, r *http.Request) {
+	rel, err := s.desktop.Updates.Newer(r.Context(), false)
+	if err != nil {
+		slog.Warn("check for updates", "err", err)
+	}
+	if rel == nil {
+		w.WriteHeader(http.StatusNoContent)
+		return
+	}
+	w.Header().Set("Content-Type", "application/json")
+	_ = json.NewEncoder(w).Encode(rel)
+}
+
+// updateOpen opens the newer release's page in the default browser. The
+// address comes from the checker, never from the page.
+func (s *Server) updateOpen(w http.ResponseWriter, r *http.Request) {
+	page := update.ReleasesURL
+	if rel, _ := s.desktop.Updates.Newer(r.Context(), false); rel != nil {
+		page = rel.URL
+	}
+	if s.desktop.OpenFile == nil {
+		http.Redirect(w, r, page, http.StatusSeeOther)
+		return
+	}
+	if err := s.desktop.OpenFile(page); err != nil {
+		s.ServerError(w, r, err)
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
 }

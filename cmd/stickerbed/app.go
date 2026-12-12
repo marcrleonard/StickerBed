@@ -9,7 +9,9 @@ import (
 	"log/slog"
 	"os"
 	"path/filepath"
+	"strings"
 	"sync"
+	"time"
 
 	"github.com/wailsapp/wails/v3/pkg/application"
 
@@ -102,6 +104,9 @@ func appMenu(app *application.App, window *application.WebviewWindow, d *desktop
 
 	appSub := menu.AddSubmenu("Stickerbed")
 	appSub.AddRole(application.About)
+	if d.opts.Desktop.Updates.Enabled() {
+		appSub.Add("Check for Updates…").OnClick(func(*application.Context) { checkForUpdates(app, d) })
+	}
 	appSub.AddSeparator()
 	appSub.Add("Settings…").SetAccelerator("CmdOrCtrl+,").OnClick(open("/settings"))
 	appSub.AddSeparator()
@@ -160,6 +165,34 @@ func appMenu(app *application.App, window *application.WebviewWindow, d *desktop
 
 	menu.AddRole(application.WindowMenu)
 	return menu
+}
+
+// checkForUpdates asks GitHub now and says what it found. A newer release
+// opens its page in the browser, where the app is downloaded as before.
+func checkForUpdates(app *application.App, d *desktopRun) {
+	go func() {
+		ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
+		defer cancel()
+		rel, err := d.opts.Desktop.Updates.Newer(ctx, true)
+		switch {
+		case err != nil:
+			app.Dialog.Warning().SetTitle("Couldn't check for updates").SetMessage(err.Error()).Show()
+		case rel == nil:
+			app.Dialog.Info().SetTitle("Stickerbed is up to date").SetMessage("You have the latest version, " + strings.TrimPrefix(version, "v") + ".").Show()
+		default:
+			q := app.Dialog.Question().SetTitle("Stickerbed " + rel.Version + " is out").
+				SetMessage("You have " + strings.TrimPrefix(version, "v") + ". Download the new version from GitHub, then replace the app in your Applications folder. Your stickers and sheets stay as they are.")
+			dl := q.AddButton("Download")
+			dl.OnClick(func() {
+				if err := desktop.OpenBrowser(rel.URL); err != nil {
+					slog.Error("open the release page", "err", err)
+				}
+			})
+			q.AddButton("Not now")
+			q.SetDefaultButton(dl)
+			q.Show()
+		}
+	}()
 }
 
 // saveWithDialog asks where to save a download and writes it there.

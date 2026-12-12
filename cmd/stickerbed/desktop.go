@@ -22,6 +22,7 @@ import (
 	"github.com/marcrleonard/stickerbed/config"
 	"github.com/marcrleonard/stickerbed/cutterusb"
 	"github.com/marcrleonard/stickerbed/desktop"
+	"github.com/marcrleonard/stickerbed/update"
 	"github.com/marcrleonard/stickerbed/users"
 )
 
@@ -169,11 +170,31 @@ func startDesktop() (*desktopRun, desktop.Running, error) {
 			Cutter:      desktopCutter(),
 			OpenFile:    desktop.OpenFile,
 			PrintDir:    filepath.Join(paths.Root, "prints"),
+			Updates:     updateChecker(),
 		},
 	}
-	slog.Info("desktop app starting", "data", paths.Root, "url", d.baseURL, "handle", handle, "usb", d.opts.Desktop.Cutter != nil)
+	slog.Info("desktop app starting", "version", version, "data", paths.Root, "url", d.baseURL, "handle", handle, "usb", d.opts.Desktop.Cutter != nil)
 	ok = true
 	return d, desktop.Running{}, nil
+}
+
+// version is the release this program was built from, set at build time
+// with -ldflags "-X main.version=v0.3.0" (deploy/macos/build-app.sh and
+// the release commands in the README do). Builds without it never check
+// for updates.
+var version = "dev"
+
+// updateChecker asks GitHub once a day whether a newer release is out,
+// unless STICKERBED_NO_UPDATE_CHECK=1.
+func updateChecker() *update.Checker {
+	if os.Getenv("STICKERBED_NO_UPDATE_CHECK") == "1" {
+		return nil
+	}
+	c := update.New(version)
+	if url := os.Getenv("STICKERBED_UPDATE_URL"); url != "" { // for trying it against a test server
+		c.URL = url
+	}
+	return c
 }
 
 // desktopCutter is how the app reaches a Silhouette for pages without

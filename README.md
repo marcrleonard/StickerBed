@@ -106,8 +106,8 @@ On a Mac with Apple silicon, from a clean checkout of the new tag (`git describe
 make mac-app
 mkdir -p dist/release && cd dist/release
 ditto -c -k --sequesterRsrc --keepParent ../Stickerbed.app Stickerbed-macos-arm64.zip
-(cd ../.. && GOOS=linux GOARCH=amd64 CGO_ENABLED=0 go build -trimpath -ldflags "-s -w" -o dist/release/stickerbed ./cmd/stickerbed) && tar -czf stickerbed-linux-amd64.tar.gz stickerbed
-(cd ../.. && GOOS=linux GOARCH=arm64 CGO_ENABLED=0 go build -trimpath -ldflags "-s -w" -o dist/release/stickerbed ./cmd/stickerbed) && tar -czf stickerbed-linux-arm64.tar.gz stickerbed
+(cd ../.. && GOOS=linux GOARCH=amd64 CGO_ENABLED=0 go build -trimpath -ldflags "-s -w -X main.version=$(git describe --tags)" -o dist/release/stickerbed ./cmd/stickerbed) && tar -czf stickerbed-linux-amd64.tar.gz stickerbed
+(cd ../.. && GOOS=linux GOARCH=arm64 CGO_ENABLED=0 go build -trimpath -ldflags "-s -w -X main.version=$(git describe --tags)" -o dist/release/stickerbed ./cmd/stickerbed) && tar -czf stickerbed-linux-arm64.tar.gz stickerbed
 rm stickerbed && shasum -a 256 *.zip *.tar.gz > SHA256SUMS
 gh release create vX.Y.Z Stickerbed-macos-arm64.zip stickerbed-linux-*.tar.gz SHA256SUMS
 ```

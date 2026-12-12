@@ -30,6 +30,7 @@ import (
 	"github.com/marcrleonard/stickerbed/sheets"
 	"github.com/marcrleonard/stickerbed/storage"
 	"github.com/marcrleonard/stickerbed/svgrender"
+	"github.com/marcrleonard/stickerbed/update"
 	"github.com/marcrleonard/stickerbed/users"
 	"github.com/marcrleonard/stickerbed/web"
 )
@@ -66,6 +67,8 @@ type DesktopOptions struct {
 	SaveFile func(name string, data []byte) error
 	OpenFile func(path string) error
 	PrintDir string
+	// Updates says when a newer release is out; nil turns the check off.
+	Updates *update.Checker
 }
 
 // App is the running core's parts, for extensions.
@@ -154,6 +157,7 @@ func Run(ctx context.Context, opts Options) error {
 		deps.Desktop = web.DesktopDeps{
 			LocalUserID: u.ID, Quit: d.Quit,
 			Cutter: d.Cutter, SaveFile: d.SaveFile, OpenFile: d.OpenFile, PrintDir: d.PrintDir,
+			Updates: d.Updates,
 		}
 	}
 	if opts.Extensions != nil {

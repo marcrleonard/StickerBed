@@ -85,7 +85,7 @@ mkdir -p "$C/MacOS" "$C/Frameworks" "$C/Resources/postgres"
 TAGS="wails usb onnx"
 CGO_ENABLED=1 CGO_CFLAGS="-I$ORT/include -mmacosx-version-min=$MACOS_MIN" CGO_LDFLAGS="-L$ORT/lib" \
   go build -tags "$TAGS" -trimpath \
-  -ldflags="-s -w -extldflags '-Wl,-rpath,@executable_path/../Frameworks -mmacosx-version-min=$MACOS_MIN'" \
+  -ldflags="-s -w -X main.version=$VERSION -extldflags '-Wl,-rpath,@executable_path/../Frameworks -mmacosx-version-min=$MACOS_MIN'" \
   -o "$C/MacOS/Stickerbed" ./cmd/stickerbed
 cp "$ORT/lib/libonnxruntime.1.dylib" "$C/Frameworks/"
 

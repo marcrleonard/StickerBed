@@ -946,3 +946,12 @@ body.desktop .save-copy select { flex: none; padding: 0 10px; border: 1px solid 
 /* The page's own confirm() and alert() (sbAsk in app.js). */
 .ask-dialog { max-width: 420px }
 .ask-dialog p { margin: 0 0 18px; overflow-wrap: anywhere }
+
+/* A newer release, in the desktop app's sidebar. */
+.app-update { margin: 0 12px 12px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--paper); font-size: 13px; }
+.app-update p { margin: 0 0 8px; }
+.app-update > div { display: flex; gap: 8px; align-items: center; }
+.app-update form { margin: 0; }
+.app-update .btn { padding: 4px 12px; font-size: 13px; }
+.app-update-later { background: none; border: 0; padding: 4px; color: var(--muted); font: inherit; cursor: pointer; }
+.app-update-later:hover { color: var(--ink); }

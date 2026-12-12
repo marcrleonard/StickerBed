@@ -87,4 +87,21 @@
     search.focus();
     search.select();
   });
+
+  // ---- A newer release ----
+  // The app asks GitHub at most once a day; the sidebar asks the app on
+  // every page and shows the notice until "Not now" for that version.
+  const notice = document.getElementById("app-update");
+  if (notice) {
+    const later = (v) => { try { return localStorage.getItem("sb-update-later") === v; } catch (e) { return false; } };
+    fetch("/desktop/update").then((r) => (r.status === 200 ? r.json() : null)).then((rel) => {
+      if (!rel || later(rel.version)) return;
+      notice.querySelector("b").textContent = rel.version;
+      notice.hidden = false;
+      notice.querySelector(".app-update-later").addEventListener("click", () => {
+        try { localStorage.setItem("sb-update-later", rel.version); } catch (e) { /* private window */ }
+        notice.hidden = true;
+      });
+    }).catch(() => {});
+  }
 })();
