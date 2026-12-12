@@ -2,6 +2,7 @@ package web
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -44,6 +45,10 @@ type DesktopDeps struct {
 	PrintDir string
 	// Updates says when a newer release is out. Nil turns the check off.
 	Updates *update.Checker
+	// InstallUpdate installs the newer release and restarts the app (the
+	// Mac app's window only; nil elsewhere, where the page offers the
+	// download instead).
+	InstallUpdate func(ctx context.Context) error
 }
 
 // desktopSection is the sidebar entry a page belongs to.
@@ -135,6 +140,9 @@ func (s *Server) registerDesktopRoutes(mux *Router) {
 	if s.desktop.Updates.Enabled() {
 		mux.HandleFunc("GET /desktop/update", s.updateCheck)
 		mux.HandleFunc("POST /desktop/update/open", s.updateOpen)
+		if s.desktop.InstallUpdate != nil {
+			mux.HandleFunc("POST /desktop/update/install", s.updateInstall)
+		}
 	}
 	if s.desktop.Cutter != nil {
 		mux.HandleFunc("POST /desktop/cutter/open", s.cutterOpen)
@@ -439,7 +447,24 @@ func (s *Server) updateCheck(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	w.Header().Set("Content-Type", "application/json")
-	_ = json.NewEncoder(w).Encode(rel)
+	_ = json.NewEncoder(w).Encode(struct {
+		*update.Release
+		Install bool `json:"install"`
+	}{rel, s.desktop.InstallUpdate != nil})
+}
+
+// updateInstall installs the newer release; the app then restarts, so a
+// 202 is the last thing this copy says. Failures come back as text for
+// the page to show.
+func (s *Server) updateInstall(w http.ResponseWriter, r *http.Request) {
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Minute)
+	defer cancel()
+	if err := s.desktop.InstallUpdate(ctx); err != nil {
+		slog.Error("install the update", "err", err)
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+	w.WriteHeader(http.StatusAccepted)
 }
 
 // updateOpen opens the newer release's page in the default browser. The

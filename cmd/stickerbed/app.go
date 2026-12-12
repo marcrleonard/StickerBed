@@ -8,15 +8,20 @@ import (
 	"fmt"
 	"log/slog"
 	"os"
+	"os/exec"
 	"path/filepath"
+	"runtime"
+	"strconv"
 	"strings"
 	"sync"
+	"syscall"
 	"time"
 
 	"github.com/wailsapp/wails/v3/pkg/application"
 
 	core "github.com/marcrleonard/stickerbed/app"
 	"github.com/marcrleonard/stickerbed/desktop"
+	"github.com/marcrleonard/stickerbed/update"
 )
 
 // appBuilt reports whether this build has the app window (build tag
@@ -69,8 +74,18 @@ func runApp(args []string) error {
 	desk := *opts.Desktop
 	desk.Quit = app.Quit
 	desk.SaveFile = func(name string, data []byte) error { return saveWithDialog(app, window, name, data) }
+	if desk.Updates.Enabled() && runtime.GOOS == "darwin" {
+		desk.InstallUpdate = func(ctx context.Context) error { return installUpdate(ctx, app, d) }
+	}
 	opts.Desktop = &desk
-	opts.Ready = d.ready
+	opts.Ready = func() {
+		d.ready()
+		// An update leaves the app it replaced beside the new one until
+		// the new one has started.
+		if bundle, err := update.Bundle(); err == nil {
+			update.RemovePrevious(bundle)
+		}
+	}
 
 	var serveErr error
 	var wg sync.WaitGroup
@@ -181,18 +196,72 @@ func checkForUpdates(app *application.App, d *desktopRun) {
 			app.Dialog.Info().SetTitle("Stickerbed is up to date").SetMessage("You have the latest version, " + strings.TrimPrefix(version, "v") + ".").Show()
 		default:
 			q := app.Dialog.Question().SetTitle("Stickerbed " + rel.Version + " is out").
-				SetMessage("You have " + strings.TrimPrefix(version, "v") + ". Download the new version from GitHub, then replace the app in your Applications folder. Your stickers and sheets stay as they are.")
-			dl := q.AddButton("Download")
-			dl.OnClick(func() {
+				SetMessage("You have " + strings.TrimPrefix(version, "v") + ". Update and Restart installs it and opens it again. Your stickers and sheets stay as they are.")
+			up := q.AddButton("Update and Restart")
+			up.OnClick(func() {
+				go func() {
+					ctx, cancel := context.WithTimeout(context.Background(), 10*time.Minute)
+					defer cancel()
+					if err := installUpdate(ctx, app, d); err != nil {
+						app.Dialog.Warning().SetTitle("Couldn't update Stickerbed").
+							SetMessage(err.Error() + "\n\nYou can download the new version from GitHub instead (Stickerbed → Check for Updates…, then the release page).").Show()
+					}
+				}()
+			})
+			q.AddButton("Release Notes").OnClick(func() {
 				if err := desktop.OpenBrowser(rel.URL); err != nil {
 					slog.Error("open the release page", "err", err)
 				}
 			})
-			q.AddButton("Not now")
-			q.SetDefaultButton(dl)
+			q.AddButton("Not Now")
+			q.SetDefaultButton(up)
 			q.Show()
 		}
 	}()
+}
+
+// installUpdate puts the newer release in place of this app, then quits
+// and opens the new one once this one has stopped (and let go of the
+// database).
+func installUpdate(ctx context.Context, app *application.App, d *desktopRun) error {
+	rel, err := d.opts.Desktop.Updates.Newer(ctx, false)
+	if err != nil {
+		return err
+	}
+	if rel == nil {
+		return errors.New("there's no newer version to install")
+	}
+	bundle, err := update.Bundle()
+	if err != nil {
+		return err
+	}
+	slog.Info("installing an update", "version", rel.Version, "app", bundle)
+	if err := d.opts.Desktop.Updates.Install(ctx, rel, bundle); err != nil {
+		return err
+	}
+	if err := relaunchAfterExit(bundle); err != nil {
+		return fmt.Errorf("the update is installed; open Stickerbed again to use it (%v)", err)
+	}
+	go func() {
+		time.Sleep(300 * time.Millisecond) // let the page hear back
+		app.Quit()
+	}()
+	return nil
+}
+
+// relaunchAfterExit starts a small shell that waits for this process to
+// end and then opens bundle, passing on the STICKERBED_ settings it was
+// started with (a test data folder, say).
+func relaunchAfterExit(bundle string) error {
+	args := []string{"-c", `pid=$1; shift; while kill -0 "$pid" 2>/dev/null; do sleep 0.2; done; exec open -n "$@"`, "sh", strconv.Itoa(os.Getpid())}
+	for _, kv := range os.Environ() {
+		if strings.HasPrefix(kv, "STICKERBED_") {
+			args = append(args, "--env", kv)
+		}
+	}
+	cmd := exec.Command("/bin/sh", append(args, bundle)...)
+	cmd.SysProcAttr = &syscall.SysProcAttr{Setsid: true}
+	return cmd.Start()
 }
 
 // saveWithDialog asks where to save a download and writes it there.

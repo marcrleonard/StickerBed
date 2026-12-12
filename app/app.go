@@ -69,6 +69,8 @@ type DesktopOptions struct {
 	PrintDir string
 	// Updates says when a newer release is out; nil turns the check off.
 	Updates *update.Checker
+	// InstallUpdate installs the newer release and restarts the app.
+	InstallUpdate func(ctx context.Context) error
 }
 
 // App is the running core's parts, for extensions.
@@ -157,7 +159,7 @@ func Run(ctx context.Context, opts Options) error {
 		deps.Desktop = web.DesktopDeps{
 			LocalUserID: u.ID, Quit: d.Quit,
 			Cutter: d.Cutter, SaveFile: d.SaveFile, OpenFile: d.OpenFile, PrintDir: d.PrintDir,
-			Updates: d.Updates,
+			Updates: d.Updates, InstallUpdate: d.InstallUpdate,
 		}
 	}
 	if opts.Extensions != nil {

@@ -98,6 +98,32 @@
       if (!rel || later(rel.version)) return;
       notice.querySelector("b").textContent = rel.version;
       notice.hidden = false;
+      // The Mac app installs it itself; elsewhere Download opens the page.
+      const install = notice.querySelector(".app-update-install");
+      if (rel.install) {
+        install.hidden = false;
+        notice.querySelector("form").hidden = true;
+        install.addEventListener("click", async () => {
+          install.disabled = true;
+          install.textContent = "Updating…";
+          notice.querySelector("p").textContent = "Downloading Stickerbed " + rel.version + "… It restarts by itself when it's done.";
+          try {
+            const res = await fetch("/desktop/update/install", { method: "POST" });
+            if (res.status === 202) {
+              notice.querySelector("p").textContent = "Restarting…";
+              return;
+            }
+            throw new Error(await res.text());
+          } catch (e) {
+            install.disabled = false;
+            install.textContent = "Update";
+            notice.querySelector("p").innerHTML = "";
+            notice.querySelector("p").append("Stickerbed ", Object.assign(document.createElement("b"), { textContent: rel.version }), " is out.");
+            notice.querySelector("form").hidden = false;
+            window.sbTell("Stickerbed couldn't update: " + e.message.trim() + " You can download it instead.");
+          }
+        });
+      }
       notice.querySelector(".app-update-later").addEventListener("click", () => {
         try { localStorage.setItem("sb-update-later", rel.version); } catch (e) { /* private window */ }
         notice.hidden = true;

@@ -6,6 +6,7 @@ package update
 
 import (
 	"context"
+	"crypto/ed25519"
 	"encoding/json"
 	"fmt"
 	"net/http"
@@ -25,6 +26,8 @@ const ReleasesURL = "https://github.com/marcrleonard/StickerBed/releases/latest"
 type Release struct {
 	Version string `json:"version"` // without the "v", such as "0.3.0"
 	URL     string `json:"url"`     // its page on GitHub
+	// Assets are its files' download addresses by name.
+	Assets map[string]string `json:"-"`
 }
 
 // Checker asks at most once per Every and remembers the answer.
@@ -33,6 +36,7 @@ type Checker struct {
 	URL     string // LatestURL, or a test server
 	Client  *http.Client
 	Every   time.Duration
+	Key     ed25519.PublicKey // PublicKey, or a test key
 
 	mu      sync.Mutex
 	checked time.Time
@@ -71,45 +75,61 @@ func (c *Checker) Newer(ctx context.Context, force bool) (*Release, error) {
 	if !force && !c.checked.IsZero() && time.Since(c.checked) < c.Every {
 		return c.latest, nil
 	}
-	tag, page, err := c.fetch(ctx)
+	tag, page, assets, err := c.fetch(ctx)
 	if err != nil {
 		return nil, err
 	}
 	c.checked = time.Now()
 	c.latest = nil
 	if IsNewer(tag, c.Current) {
-		c.latest = &Release{Version: strings.TrimPrefix(tag, "v"), URL: page}
+		c.latest = &Release{Version: strings.TrimPrefix(tag, "v"), URL: page, Assets: assets}
 	}
 	return c.latest, nil
 }
 
-func (c *Checker) fetch(ctx context.Context) (tag, page string, err error) {
+func (c *Checker) fetch(ctx context.Context) (tag, page string, assets map[string]string, err error) {
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, c.URL, nil)
 	if err != nil {
-		return "", "", err
+		return "", "", nil, err
 	}
 	req.Header.Set("Accept", "application/vnd.github+json")
 	req.Header.Set("User-Agent", "Stickerbed/"+strings.TrimPrefix(c.Current, "v"))
 	res, err := c.Client.Do(req)
 	if err != nil {
-		return "", "", fmt.Errorf("check for updates: %w", err)
+		return "", "", nil, fmt.Errorf("check for updates: %w", err)
 	}
 	defer res.Body.Close()
 	if res.StatusCode != http.StatusOK {
-		return "", "", fmt.Errorf("check for updates: GitHub answered %s", res.Status)
+		return "", "", nil, fmt.Errorf("check for updates: GitHub answered %s", res.Status)
 	}
 	var body struct {
-		Tag  string `json:"tag_name"`
-		Page string `json:"html_url"`
+		Tag    string `json:"tag_name"`
+		Page   string `json:"html_url"`
+		Assets []struct {
+			Name string `json:"name"`
+			URL  string `json:"browser_download_url"`
+		} `json:"assets"`
 	}
 	if err := json.NewDecoder(res.Body).Decode(&body); err != nil {
-		return "", "", fmt.Errorf("check for updates: %w", err)
+		return "", "", nil, fmt.Errorf("check for updates: %w", err)
 	}
 	// Only GitHub's own release pages are opened, whatever the answer says.
 	if !strings.HasPrefix(body.Page, "https://github.com/marcrleonard/StickerBed/releases/") {
 		body.Page = ReleasesURL
 	}
-	return body.Tag, body.Page, nil
+	// Files are downloaded only from the release itself (or, when trying
+	// it out, from the test server). Their signature is checked anyway.
+	assets = map[string]string{}
+	prefix := "https://github.com/marcrleonard/StickerBed/releases/download/" + body.Tag + "/"
+	if c.URL != LatestURL {
+		prefix = strings.TrimSuffix(c.URL, "/latest") + "/"
+	}
+	for _, a := range body.Assets {
+		if strings.HasPrefix(a.URL, prefix) {
+			assets[a.Name] = a.URL
+		}
+	}
+	return body.Tag, body.Page, assets, nil
 }
 
 // IsNewer reports whether release tag is a newer version than current.
