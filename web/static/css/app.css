@@ -953,5 +953,5 @@ body.desktop .save-copy select { flex: none; padding: 0 10px; border: 1px solid 
 .app-update > div { display: flex; gap: 8px; align-items: center; }
 .app-update form { margin: 0; }
 .app-update .btn { padding: 4px 12px; font-size: 13px; }
-.app-update-later { background: none; border: 0; padding: 4px; color: var(--muted); font: inherit; cursor: pointer; }
+.app-update-later { white-space: nowrap; background: none; border: 0; padding: 4px; color: var(--muted); font: inherit; cursor: pointer; }
 .app-update-later:hover { color: var(--ink); }
