@@ -35,19 +35,19 @@ This is the open-source core of Stickerbed, licensed under the GNU Affero Genera
 
 ## Getting it
 
-Stickerbed runs on your own computer: one person, no account, nothing in the cloud. There's no download yet, so you build it, which takes one command and a few minutes.
+Stickerbed runs on your own computer: one person, no account, nothing in the cloud. Download it from the [latest release](https://github.com/marcrleonard/StickerBed/releases/latest):
 
-**On a Mac with Apple silicon** (macOS 14 or newer), you need Go 1.26 or newer ([go.dev/dl](https://go.dev/dl/)) and Xcode's command line tools (`xcode-select --install`). Then:
+- **Mac with Apple silicon** (M1 or newer, macOS 14 or newer): [Stickerbed-macos-arm64.zip](https://github.com/marcrleonard/StickerBed/releases/latest/download/Stickerbed-macos-arm64.zip). Unzip it and drag Stickerbed to Applications. It has everything it needs inside, including its own database. Apple hasn't notarized it yet, so the first time you open it macOS says it can't check it: open **System Settings → Privacy & Security**, scroll down and click **Open Anyway**. You only do this once.
+- **Linux:** [x86-64](https://github.com/marcrleonard/StickerBed/releases/latest/download/stickerbed-linux-amd64.tar.gz) or [ARM](https://github.com/marcrleonard/StickerBed/releases/latest/download/stickerbed-linux-arm64.tar.gz). Unpack it and run `./stickerbed` as yourself, not root. It opens Stickerbed in your web browser; use Chrome or Edge to cut on a Silhouette. Background removal is only in the Mac app.
+
+**To build it yourself** you need Go 1.26 or newer ([go.dev/dl](https://go.dev/dl/)) and, on a Mac, Xcode's command line tools (`xcode-select --install`):
 
 ```bash
-git clone https://github.com/marcrleonard/stickerbed
-cd stickerbed
-make mac-app
+git clone https://github.com/marcrleonard/StickerBed
+cd StickerBed
+make mac-app      # dist/Stickerbed.app, on a Mac with Apple silicon
+make desktop      # anywhere else: runs it in your browser
 ```
-
-That makes `dist/Stickerbed.app`. Drag it to Applications and open it. It has everything it needs inside, including its own database.
-
-**On Linux, or an Intel Mac,** run `make desktop` in the same folder instead. It opens Stickerbed in your web browser; use Chrome or Edge to cut on a Silhouette. Background removal is only in the Mac app.
 
 ## Using it
 
@@ -96,7 +96,23 @@ Building needs Go and, for the `usb` and `onnx` tags, a C compiler (on a Mac, Xc
 
 The script ends by running `Stickerbed tools-check` inside the finished app (a PNG, a WebP thumbnail, a JPEG, a HEIC photo, background removal, an SVG with text, a sheet with a picture and text, and a print PDF) with a bare environment and `DYLD_PRINT_LIBRARIES=1`, and fails if a check fails or the app loads any library from outside itself and macOS. `stickerbed tools-check` works outside the app too.
 
-The app is signed ad hoc, which runs on the Mac that built it. Giving it to other people needs a Developer ID signature and notarization (not set up).
+The app is signed ad hoc, not with a Developer ID, and isn't notarized, so a downloaded copy opens only after **Open Anyway** in System Settings → Privacy & Security. A Developer ID ($99 a year) and notarization would remove that step (not set up).
+
+### Making a release
+
+On a Mac with Apple silicon, from a clean checkout of the new tag (`git describe --tags` prints it):
+
+```bash
+make mac-app
+mkdir -p dist/release && cd dist/release
+ditto -c -k --sequesterRsrc --keepParent ../Stickerbed.app Stickerbed-macos-arm64.zip
+(cd ../.. && GOOS=linux GOARCH=amd64 CGO_ENABLED=0 go build -trimpath -ldflags "-s -w" -o dist/release/stickerbed ./cmd/stickerbed) && tar -czf stickerbed-linux-amd64.tar.gz stickerbed
+(cd ../.. && GOOS=linux GOARCH=arm64 CGO_ENABLED=0 go build -trimpath -ldflags "-s -w" -o dist/release/stickerbed ./cmd/stickerbed) && tar -czf stickerbed-linux-arm64.tar.gz stickerbed
+rm stickerbed && shasum -a 256 *.zip *.tar.gz > SHA256SUMS
+gh release create vX.Y.Z Stickerbed-macos-arm64.zip stickerbed-linux-*.tar.gz SHA256SUMS
+```
+
+Keep the file names: the README and the website link to `releases/latest/download/<name>`.
 
 Build tags: `wails` adds `stickerbed app` (without it the command says how to get it), `usb` adds the USB link to the cutter (without it the app's window can't cut; Chrome still can, through WebUSB), `onnx` adds background removal.
 
