@@ -40,6 +40,8 @@ Stickerbed runs on your own computer: one person, no account, nothing in the clo
 - **Mac with Apple silicon** (M1 or newer, macOS 14 or newer): [Stickerbed-macos-arm64.zip](https://github.com/marcrleonard/StickerBed/releases/latest/download/Stickerbed-macos-arm64.zip). Unzip it and drag Stickerbed to Applications. It has everything it needs inside, including its own database. Apple hasn't notarized it yet, so the first time you open it macOS says it can't check it: open **System Settings → Privacy & Security**, scroll down and click **Open Anyway**. You only do this once.
 - **Linux:** [x86-64](https://github.com/marcrleonard/StickerBed/releases/latest/download/stickerbed-linux-amd64.tar.gz) or [ARM](https://github.com/marcrleonard/StickerBed/releases/latest/download/stickerbed-linux-arm64.tar.gz). Unpack it and run `./stickerbed` as yourself, not root. It opens Stickerbed in your web browser; use Chrome or Edge to cut on a Silhouette. Background removal is only in the Mac app.
 
+**Updates:** once a day the app asks GitHub whether a newer version is out, and if so says so in the sidebar; **Check for Updates…** in the Stickerbed menu asks right away. **Download** opens the release page: download it and replace the app as above. Your stickers and sheets live outside the app and stay as they are. Nothing is downloaded or installed by itself, and the check sends GitHub nothing but the app's version. To turn it off, start the app with `STICKERBED_NO_UPDATE_CHECK=1`.
+
 **To build it yourself** you need Go 1.26 or newer ([go.dev/dl](https://go.dev/dl/)) and, on a Mac, Xcode's command line tools (`xcode-select --install`):
 
 ```bash
@@ -112,7 +114,7 @@ rm stickerbed && shasum -a 256 *.zip *.tar.gz > SHA256SUMS
 gh release create vX.Y.Z Stickerbed-macos-arm64.zip stickerbed-linux-*.tar.gz SHA256SUMS
 ```
 
-Keep the file names: the README and the website link to `releases/latest/download/<name>`.
+Keep the file names: the README and the website link to `releases/latest/download/<name>`. The tag must be `vX.Y.Z`: the builds carry it as their version (`-X main.version`, which `build-app.sh` sets from `git describe`), and copies already out there compare it with theirs to say an update is out (package `update`). A build without a version (`go run`, `make desktop`) never checks. `STICKERBED_UPDATE_URL` points the check at another address, for trying the notice against a test server that answers like GitHub's `releases/latest`.
 
 Build tags: `wails` adds `stickerbed app` (without it the command says how to get it), `usb` adds the USB link to the cutter (without it the app's window can't cut; Chrome still can, through WebUSB), `onnx` adds background removal.
 
